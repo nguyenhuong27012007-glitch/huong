@@ -256,8 +256,12 @@ CUSTOM_CSS = """
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-top: 0.45rem;
-        margin-bottom: 0.22rem;
+        margin-top: 0.85rem;
+        margin-bottom: 0.55rem;
+        padding-bottom: 0.18rem;
+        line-height: 1.4;
+        position: relative;
+        z-index: 2;
     }
     .sb-sec-title {
         font-size: 0.71rem;
@@ -283,7 +287,11 @@ CUSTOM_CSS = """
         -webkit-backdrop-filter: blur(14px);
         border: 1px solid rgba(255, 255, 255, 0.96) !important;
         border-radius: 15px !important;
-        padding: 0.48rem 0.68rem !important;
+        height: auto !important;
+        min-height: fit-content !important;
+        overflow: visible !important;
+        padding: 0.75rem 0.85rem !important;
+        margin-bottom: 0.55rem !important;
         box-shadow:
             inset 0 1px 0 #FFFFFF,
             0 0 0 1px rgba(226, 215, 205, 0.75),
@@ -312,10 +320,42 @@ CUSTOM_CSS = """
         line-height: 1.22;
     }
     .sb-tgl-sub {
-        font-size: 0.70rem;
+        font-size: 0.72rem;
         color: #7A6960;
-        line-height: 1.25;
-        margin-top: 0.08rem;
+        line-height: 1.38;
+        margin-top: 0.16rem;
+        margin-bottom: 0;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    /* Menu xổ xuống của BaseWeb Selectbox: hiện đủ 100% chữ, không cắt đuôi */
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] > div,
+    ul[role="listbox"][data-baseweb="menu"] {
+        min-width: max-content !important;
+        max-width: 340px !important;
+    }
+    ul[role="listbox"] li[role="option"],
+    ul[role="listbox"] li[role="option"] div {
+        white-space: normal !important;
+        word-break: break-word !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
+        height: auto !important;
+        line-height: 1.38 !important;
+        padding-top: 0.42rem !important;
+        padding-bottom: 0.42rem !important;
+    }
+
+    /* Ẩn thanh công cụ Plotly modebar & nút phóng to đè lên góc biểu đồ */
+    .modebar, .modebar-container,
+    [data-testid="stPlotlyChart"] [data-testid="stElementToolbar"],
+    [data-testid="stPlotlyChart"] button[title="View fullscreen"] {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
     }
 
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
@@ -1480,21 +1520,18 @@ def main() -> None:
             "Quản lý vùng (mã RM01-RM10)",
             options=rm_options,
             key="f_rm",
-            format_func=lambda x: "Tất cả (mã quản lý vùng RM01 - RM10)" if x == RM_ALL_OPT else x,
+            format_func=lambda x: "Tất cả (RM01 - RM10)" if x == RM_ALL_OPT else x,
         )
-        col_src, col_per = st.columns(2)
-        with col_src:
-            sel_src_opt = st.selectbox("Kênh đánh giá", options=src_options, key="f_source")
-        with col_per:
-            sel_period = st.selectbox("Thời gian", options=TIME_PERIOD_OPTIONS, key="f_period", format_func=lambda x: x.replace("\u2013", "-").replace("\u2014", "-"))
+        sel_src_opt = st.selectbox("Kênh đánh giá", options=src_options, key="f_source")
+        sel_period = st.selectbox("Thời gian", options=TIME_PERIOD_OPTIONS, key="f_period", format_func=lambda x: x.replace("\u2013", "-").replace("\u2014", "-"))
 
         st.markdown(
             '<div class="sb-sec-head"><span class="sb-sec-title">KIỂM SOÁT CHẤT LƯỢNG</span></div>',
             unsafe_allow_html=True,
         )
 
-        with st.container(border=True, key="sb_card_spam"):
-            c_txt1, c_tgl1 = st.columns([0.74, 0.26], vertical_alignment="center")
+        with st.container(border=False, key="sb_card_spam"):
+            c_txt1, c_tgl1 = st.columns([0.78, 0.22], vertical_alignment="center")
             with c_txt1:
                 st.markdown(
                     '<div class="sb-tgl-title">Loại 321 đánh giá bất thường (Q7)</div>'
@@ -1509,8 +1546,8 @@ def main() -> None:
                     help="Mặc định BẬT. Loại 289 đánh giá bất thường 5★ (6 cửa hàng) và 32 đánh giá bất thường 1★ (cửa hàng HL084). Tắt để tự kiểm tra độ nhạy trực tiếp.",
                 )
 
-        with st.container(border=True, key="sb_card_reliable"):
-            c_txt2, c_tgl2 = st.columns([0.74, 0.26], vertical_alignment="center")
+        with st.container(border=False, key="sb_card_reliable"):
+            c_txt2, c_tgl2 = st.columns([0.78, 0.22], vertical_alignment="center")
             with c_txt2:
                 st.markdown(
                     '<div class="sb-tgl-title">Chỉ dùng tháng tin cậy</div>'
