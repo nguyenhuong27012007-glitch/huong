@@ -377,26 +377,26 @@ CUSTOM_CSS = """
         stroke: transparent !important;
     }
 
-    /* Làm nổi bật & phóng to nhẹ cột/điểm biểu đồ khi di chuột vào */
+    /* Làm nổi bật & phóng to cột/điểm biểu đồ khi di chuột vào (kích hoạt qua plotly_hover) */
     .js-plotly-plot .barlayer .point path {
-        transition: transform 0.18s ease, filter 0.18s ease, stroke 0.18s ease;
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, stroke 0.18s ease;
         transform-box: fill-box;
         transform-origin: center bottom;
     }
-    .js-plotly-plot .barlayer .point path:hover {
-        transform: scale(1.035);
-        filter: brightness(1.12) drop-shadow(0 4px 10px rgba(83, 56, 44, 0.32));
+    .js-plotly-plot .barlayer .point path.hl-pt-active {
+        transform: scale(1.06);
+        filter: brightness(1.14) drop-shadow(0 6px 14px rgba(83, 56, 44, 0.38));
         stroke: #FFFFFF !important;
-        stroke-width: 2px !important;
+        stroke-width: 2.2px !important;
     }
     .js-plotly-plot .scatterlayer .pts path.point {
-        transition: transform 0.18s ease, filter 0.18s ease;
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
         transform-box: fill-box;
         transform-origin: center;
     }
-    .js-plotly-plot .scatterlayer .pts path.point:hover {
-        transform: scale(1.42);
-        filter: drop-shadow(0 2px 6px rgba(178, 40, 48, 0.48));
+    .js-plotly-plot .scatterlayer .pts path.point.hl-pt-active {
+        transform: scale(1.55);
+        filter: drop-shadow(0 3px 8px rgba(178, 40, 48, 0.55));
     }
 
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
@@ -1240,6 +1240,53 @@ def inject_liquid_glass_3d_js() -> None:
         if (txt.indexOf('ngoài phạm vi') !== -1 || txt.indexOf('doanh thu thực tế') !== -1 || txt.indexOf('Mẫu 5%') !== -1) {
           btns[b].classList.add('hl-trap-btn');
         }
+      }
+
+      // Gắn hiệu ứng nổi & phóng to cột/điểm Plotly theo sự kiện plotly_hover
+      var plots = doc.querySelectorAll('.js-plotly-plot');
+      for (var p = 0; p < plots.length; p++) {
+        var gd = plots[p];
+        if (gd.dataset.hlHoverBound === '1' || typeof gd.on !== 'function') continue;
+        gd.dataset.hlHoverBound = '1';
+        (function(chart) {
+          function clearActive() {
+            var act = chart.querySelectorAll('.hl-pt-active');
+            for (var k = 0; k < act.length; k++) act[k].classList.remove('hl-pt-active');
+          }
+          chart.on('plotly_hover', function(ev) {
+            clearActive();
+            if (!ev || !ev.points || !ev.points.length) return;
+            var barTraces = chart.querySelectorAll('.barlayer .trace');
+            var scTraces = chart.querySelectorAll('.scatterlayer .trace');
+            for (var j = 0; j < ev.points.length; j++) {
+              var pt = ev.points[j];
+              var idx = (typeof pt.pointNumber === 'number') ? pt.pointNumber : pt.pointIndex;
+              if (typeof idx !== 'number') continue;
+              var tType = pt.data && pt.data.type ? pt.data.type : '';
+              if (tType === 'bar') {
+                var bIdx = 0;
+                for (var c = 0; c < pt.curveNumber; c++) {
+                  if (chart.data && chart.data[c] && chart.data[c].type === 'bar') bIdx++;
+                }
+                if (barTraces[bIdx]) {
+                  var bPaths = barTraces[bIdx].querySelectorAll('.point path');
+                  if (bPaths[idx]) bPaths[idx].classList.add('hl-pt-active');
+                }
+              } else if (tType === 'scatter' || tType === 'scattergl') {
+                var sIdx = 0;
+                for (var c2 = 0; c2 < pt.curveNumber; c2++) {
+                  var ct = chart.data && chart.data[c2] ? chart.data[c2].type : '';
+                  if (ct === 'scatter' || ct === 'scattergl') sIdx++;
+                }
+                if (scTraces[sIdx]) {
+                  var sPaths = scTraces[sIdx].querySelectorAll('.pts path.point');
+                  if (sPaths[idx]) sPaths[idx].classList.add('hl-pt-active');
+                }
+              }
+            }
+          });
+          chart.on('plotly_unhover', clearActive);
+        })(gd);
       }
 
       if (reduceMotion) return;
