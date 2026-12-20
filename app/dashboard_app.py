@@ -369,6 +369,36 @@ CUSTOM_CSS = """
         stroke: #C9A25B !important;
     }
 
+    /* Ẩn hoàn toàn đường kẻ đứt dọc/ngang (spikeline) khi di chuột */
+    .js-plotly-plot .hoverlayer .spikeline,
+    .js-plotly-plot .hoverlayer line.spikeline {
+        display: none !important;
+        opacity: 0 !important;
+        stroke: transparent !important;
+    }
+
+    /* Làm nổi bật & phóng to nhẹ cột/điểm biểu đồ khi di chuột vào */
+    .js-plotly-plot .barlayer .point path {
+        transition: transform 0.18s ease, filter 0.18s ease, stroke 0.18s ease;
+        transform-box: fill-box;
+        transform-origin: center bottom;
+    }
+    .js-plotly-plot .barlayer .point path:hover {
+        transform: scale(1.035);
+        filter: brightness(1.12) drop-shadow(0 4px 10px rgba(83, 56, 44, 0.32));
+        stroke: #FFFFFF !important;
+        stroke-width: 2px !important;
+    }
+    .js-plotly-plot .scatterlayer .pts path.point {
+        transition: transform 0.18s ease, filter 0.18s ease;
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+    .js-plotly-plot .scatterlayer .pts path.point:hover {
+        transform: scale(1.42);
+        filter: drop-shadow(0 2px 6px rgba(178, 40, 48, 0.48));
+    }
+
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
     [data-testid="stSidebar"] [data-testid="stCheckbox"] label > div:first-of-type,
     [data-testid="stSidebar"] label[data-baseweb="checkbox"] > div:first-child {
@@ -1329,8 +1359,8 @@ def base_plotly_layout(fig: go.Figure, height: int = 385, title: str = "") -> go
             font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif", size=12.5, color="#2B1E18"),
         )
     )
-    fig.update_xaxes(automargin=True, gridcolor="#F2ECE6", zerolinecolor="#D8CEC4")
-    fig.update_yaxes(automargin=True, gridcolor="#F2ECE6", zerolinecolor="#D8CEC4")
+    fig.update_xaxes(automargin=True, gridcolor="#F2ECE6", zerolinecolor="#D8CEC4", showspikes=False)
+    fig.update_yaxes(automargin=True, gridcolor="#F2ECE6", zerolinecolor="#D8CEC4", showspikes=False)
     return fig
 
 
