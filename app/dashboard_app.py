@@ -102,6 +102,14 @@ def fmt_num(val: Any, decimals: int = 2, signed: bool = False) -> str:
         return "N/A"
 
 
+def vi_aspect(name: str) -> str:
+    """Chuẩn hóa tên khía cạnh dễ đọc bằng tiếng Việt đầy đủ tại lớp hiển thị."""
+    s = str(name)
+    s = s.replace("Thái độ NV", "Thái độ nhân viên")
+    s = s.replace("Đặt hàng & TT", "Đặt hàng & Thanh toán")
+    return s
+
+
 def df_to_csv_bytes(df: pd.DataFrame) -> bytes:
     return df.to_csv(index=False).encode("utf-8-sig")
 
@@ -377,26 +385,26 @@ CUSTOM_CSS = """
         stroke: transparent !important;
     }
 
-    /* Làm nổi bật & phóng to cột/điểm biểu đồ khi di chuột vào (kích hoạt qua plotly_hover) */
-    .js-plotly-plot .barlayer .point path {
-        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, stroke 0.18s ease;
-        transform-box: fill-box;
-        transform-origin: center bottom;
-    }
-    .js-plotly-plot .barlayer .point path.hl-pt-active {
-        transform: scale(1.06);
-        filter: brightness(1.14) drop-shadow(0 6px 14px rgba(83, 56, 44, 0.38));
-        stroke: #FFFFFF !important;
-        stroke-width: 2.2px !important;
-    }
+    /* Hiệu ứng Spotlight khi di chuột vào cột/điểm: làm mờ nhẹ các phần tử khác, nổi bật màu cột/điểm đang trỏ (0 dịch chuyển khỏi trục) */
+    .js-plotly-plot .barlayer .point path,
     .js-plotly-plot .scatterlayer .pts path.point {
-        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
-        transform-box: fill-box;
-        transform-origin: center;
+        transition: opacity 0.18s ease, filter 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
     }
-    .js-plotly-plot .scatterlayer .pts path.point.hl-pt-active {
-        transform: scale(1.55);
-        filter: drop-shadow(0 3px 8px rgba(178, 40, 48, 0.55));
+    .js-plotly-plot.hl-has-hover .barlayer .point path,
+    .js-plotly-plot.hl-has-hover .scatterlayer .pts path.point {
+        opacity: 0.35 !important;
+    }
+    .js-plotly-plot.hl-has-hover .barlayer .point path.hl-pt-active {
+        opacity: 1 !important;
+        filter: brightness(1.20) saturate(1.25) drop-shadow(0 4px 12px rgba(178, 40, 48, 0.34));
+        stroke: #E5A93B !important;
+        stroke-width: 2.4px !important;
+    }
+    .js-plotly-plot.hl-has-hover .scatterlayer .pts path.point.hl-pt-active {
+        opacity: 1 !important;
+        filter: brightness(1.22) saturate(1.30) drop-shadow(0 2px 8px rgba(178, 40, 48, 0.55));
+        stroke: #E5A93B !important;
+        stroke-width: 2.4px !important;
     }
 
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
@@ -1250,12 +1258,14 @@ def inject_liquid_glass_3d_js() -> None:
         gd.dataset.hlHoverBound = '1';
         (function(chart) {
           function clearActive() {
+            chart.classList.remove('hl-has-hover');
             var act = chart.querySelectorAll('.hl-pt-active');
             for (var k = 0; k < act.length; k++) act[k].classList.remove('hl-pt-active');
           }
           chart.on('plotly_hover', function(ev) {
             clearActive();
             if (!ev || !ev.points || !ev.points.length) return;
+            chart.classList.add('hl-has-hover');
             var barTraces = chart.querySelectorAll('.barlayer .trace');
             var scTraces = chart.querySelectorAll('.scatterlayer .trace');
             for (var j = 0; j < ev.points.length; j++) {
@@ -1465,7 +1475,7 @@ def _polish_hyp_display(text: str) -> str:
         ("DiD bán kính ≤500m (20 CH", "DiD (so sánh chênh lệch trước - sau với nhóm đối chứng) bán kính ≤500m (20 cửa hàng"),
         ("ngoài cụm RM07", "ngoài RM07 (cụm quản lý vùng 07)"),
         ("Mở thêm CH gần CH cũ", "Mở thêm cửa hàng mới gần cửa hàng hiện hữu"),
-        ("CH trong TTTM", "Cửa hàng trong TTTM"),
+        ("CH trong TTTM", "Cửa hàng trong Trung tâm thương mại (TTTM)"),
         ("CH Văn phòng", "cửa hàng Văn phòng"),
         ("chê giá", "phàn nàn về giá"),
         ("chê đồ uống", "phàn nàn đồ uống"),
@@ -1489,7 +1499,7 @@ def build_minto_3_cards(kpis: Dict[str, Any], df_pareto: pd.DataFrame, full_defa
     if full_default:
         c1_body = (
             f"Điểm toàn chuỗi chênh <b>{gap_s}</b> so với đối thủ, nhưng <b>151 cửa hàng nền</b> giữ ổn định ~4,10★ suốt 24 tháng. "
-            f"Sụt giảm H2/2025 tập trung tại <b>{kpis['rm07_deteriorating_count']}/{kpis['rm07_total_in_scope']} cửa hàng thuộc RM07 (cụm quản lý vùng 07, TP.HCM)</b> "
+            f"Sụt giảm 6 tháng cuối 2025 tập trung tại <b>{kpis['rm07_deteriorating_count']}/{kpis['rm07_total_in_scope']} cửa hàng thuộc RM07 (cụm quản lý vùng 07, TP.HCM)</b> "
             "(giảm −0,67★ đến −1,23★ sau biến động nhân sự tháng 05/2025)."
         )
         c2_body = (
@@ -1678,8 +1688,8 @@ def main() -> None:
             <div class="trust-pill">
                 <div class="trust-pill-title">✅ Độ tin cậy Dữ liệu &amp; AI</div>
                 <b>• Dữ liệu sạch (BG3):</b> 8/8 đối soát = 0 lệch.<br>
-                <b>• Mẫu 5% đơn hàng:</b> Chỉ báo %, AOV (giá trị đơn TB) &amp; PVM (giá-sản lượng-cơ cấu).<br>
-                <b>• AI (BG4):</b> Kappa <b>0,965</b> · Macro-F1 <b>0,958</b> · Hậu kiểm <b>98%</b>.<br>
+                <b>• Mẫu 5% đơn hàng:</b> Chỉ báo %, AOV (giá trị đơn trung bình) &amp; PVM (giá-sản lượng-cơ cấu).<br>
+                <b>• AI (BG4):</b> Độ đồng thuận Kappa <b>0,965</b> · Độ chính xác Macro-F1 <b>0,958</b> · Hậu kiểm <b>98%</b>.<br>
                 <b>• Lọc đánh giá bất thường (Q7):</b> 321 dòng · Kiểm định tay <b>50/50</b>.
             </div>
             """,
@@ -1778,7 +1788,7 @@ def main() -> None:
         with c3:
             if full_default:
                 wait_main = f"{fmt_num(kpis['hn_office_peak_p90'], 2)} phút"
-                wait_sub = "P90 (90% đơn) · Cửa hàng Văn phòng HN"
+                wait_sub = "P90 (90% đơn) · Cửa hàng Văn phòng Hà Nội"
                 wait_tone = "red"
                 wait_pill_tone = "pink"
             else:
@@ -1813,14 +1823,14 @@ def main() -> None:
                 value_tone="green",
                 pill_text=f"Lượng đơn +{fmt_num(kpis['sss_orders_yoy_pct'], 2)}%",
                 pill_tone="green",
-                subtitle=f"Giá trị đơn TB: {aov_pre_k}k → {aov_post_k}k",
+                subtitle=f"Giá trị đơn trung bình: {aov_pre_k}k → {aov_post_k}k",
             )
 
         with c5:
             rm_tot = kpis["rm07_total_in_scope"]
             rm_det = kpis["rm07_deteriorating_count"]
             pill5 = f"{rm_det}/{rm_tot} cửa hàng ở RM07" if rm_tot > 0 else f"{kpis['deteriorating_count']} cửa hàng giảm ≥0,25★"
-            sub5 = "RM07 (cụm quản lý vùng 07, TP.HCM)" if rm_tot > 0 else "Theo tiêu chí BG1 (H1→H2/2025)"
+            sub5 = "RM07 (cụm quản lý vùng 07, TP.HCM)" if rm_tot > 0 else "Giảm ≥ 0,25★ (6 tháng cuối 2025)"
             render_apple_kpi_card(
                 label="Cửa hàng Báo động đỏ",
                 icon="🚨",
@@ -1876,7 +1886,7 @@ def main() -> None:
                 if cmp_mode == "Theo 5 Thành phố" and len(df_city) > 0:
                     fig_q1 = go.Figure()
                     fig_q1.add_trace(go.Bar(
-                        name="Highlands (Bayesian★)",
+                        name="Highlands (sao hiệu chỉnh Bayesian★)",
                         x=df_city["Thành phố"],
                         y=df_city["Highlands (Bayes★)"],
                         marker_color=WARM_PALETTE["red"],
@@ -1885,7 +1895,7 @@ def main() -> None:
                         cliponaxis=False,
                     ))
                     fig_q1.add_trace(go.Bar(
-                        name="Đối thủ lân cận TB★",
+                        name="Đối thủ lân cận trung bình★",
                         x=df_city["Thành phố"],
                         y=df_city["Đối thủ TB★"],
                         marker_color=WARM_PALETTE["brown"],
@@ -1912,7 +1922,7 @@ def main() -> None:
                         cliponaxis=False,
                     ))
                     fig_br.add_vline(x=0, line_color=WARM_PALETTE["brown"], line_width=1.5)
-                    fig_br.update_layout(xaxis=dict(range=[-0.50, 0.15], title="Chênh lệch Highlands − Đối thủ TB (sao)"))
+                    fig_br.update_layout(xaxis=dict(range=[-0.50, 0.15], title="Chênh lệch Highlands − Đối thủ trung bình (sao)"))
                     base_plotly_layout(fig_br, height=370)
                     st.plotly_chart(fig_br, width="stretch", theme=None)
                 else:
@@ -1922,7 +1932,7 @@ def main() -> None:
             with st.container(border=True, key="card_t1_pvm"):
                 render_chart_card_header(
                     "Q5 - Phân rã PVM (biến động giá, sản lượng và cơ cấu) theo điểm %",
-                    "142 cửa hàng Same-Store · Sai số = 0 VNĐ · Không công bố VNĐ tuyệt đối (mẫu 5%)",
+                    "142 cửa hàng cửa hàng hoạt động đủ 2 năm · Sai số = 0 VNĐ · Không công bố VNĐ tuyệt đối (mẫu 5%)",
                     pill_text=f"+{fmt_num(kpis['pvm_gross_rev_pct'], 2)}% YoY",
                     pill_tone="green",
                 )
@@ -1935,8 +1945,8 @@ def main() -> None:
                 pvm_labels = [
                     "Sản lượng<br>(+4,45% đơn)",
                     "Tăng giá<br>(Từ 01/03)",
-                    "Cơ cấu<br>(Mix)",
-                    "Tổng %Δ Doanh số<br>(Same-Store YoY)",
+                    "Cơ cấu món",
+                    "Tổng thay đổi<br>doanh số (cùng kỳ)",
                 ]
                 # Tính tọa độ Waterfall tường minh để mọi cột khớp chính xác từng thành phần
                 step1_top = v_pp
@@ -1954,16 +1964,16 @@ def main() -> None:
                 ]
                 bar_line_widths = [0, 0, 3.5, 0]
                 pvm_texts = [
-                    f"+{fmt_num(v_pp, 2)} đ%",
-                    f"+{fmt_num(p_pp, 2)} đ%",
-                    f"{fmt_num(m_pp, 2, signed=True)} đ%",
+                    f"+{fmt_num(v_pp, 2)} điểm %",
+                    f"+{fmt_num(p_pp, 2)} điểm %",
+                    f"{fmt_num(m_pp, 2, signed=True)} điểm %",
                     f"+{fmt_num(tot_pp, 2)}%",
                 ]
                 pvm_hover = [
-                    f"<b>Sản lượng (Volume)</b><br>Đóng góp: <b>+{fmt_num(v_pp, 2)} đ%</b> (40,5% tăng trưởng)<br>Từ 0,00% → {fmt_num(step1_top, 2)}%",
-                    f"<b>Tăng giá (Price - 01/03/2025)</b><br>Đóng góp: <b>+{fmt_num(p_pp, 2)} đ%</b> (59,8% tăng trưởng)<br>Từ {fmt_num(step1_top, 2)}% → {fmt_num(step2_top, 2)}%",
-                    f"<b>Cơ cấu (Mix - Nhóm món & cỡ)</b><br>Đóng góp: <b>{fmt_num(m_pp, 2, signed=True)} đ%</b> (−0,3% tăng trưởng)<br>Từ {fmt_num(step2_top, 2)}% → {fmt_num(tot_pp, 2)}%",
-                    f"<b>Tổng %Δ Doanh số gộp (Same-Store YoY)</b><br>Tổng cộng: <b>+{fmt_num(tot_pp, 2)}%</b> (Sai số PVM = 0,0 VNĐ)",
+                    f"<b>Sản lượng</b><br>Đóng góp: <b>+{fmt_num(v_pp, 2)} điểm %</b> (40,5% tăng trưởng)<br>Từ 0,00% → {fmt_num(step1_top, 2)}%",
+                    f"<b>Tăng giá (Price - 01/03/2025)</b><br>Đóng góp: <b>+{fmt_num(p_pp, 2)} điểm %</b> (59,8% tăng trưởng)<br>Từ {fmt_num(step1_top, 2)}% → {fmt_num(step2_top, 2)}%",
+                    f"<b>Cơ cấu (Mix - Nhóm món & cỡ)</b><br>Đóng góp: <b>{fmt_num(m_pp, 2, signed=True)} điểm %</b> (−0,3% tăng trưởng)<br>Từ {fmt_num(step2_top, 2)}% → {fmt_num(tot_pp, 2)}%",
+                    f"<b>Tổng %Δ Doanh số gộp (cùng kỳ)</b><br>Tổng cộng: <b>+{fmt_num(tot_pp, 2)}%</b> (Sai số PVM = 0,0 VNĐ)",
                 ]
 
                 fig_pvm = go.Figure()
@@ -2028,7 +2038,7 @@ def main() -> None:
                     automargin=True,
                     range=[0, 14.5],
                     dtick=3,
-                    title="Đóng góp vào %Δ Doanh số mẫu 5% (đ%)",
+                    title="Đóng góp vào %Δ Doanh số mẫu 5% (điểm %)",
                     title_font=dict(size=11.2),
                     tickfont=dict(size=10.8),
                     gridcolor="#F2ECE6",
@@ -2050,8 +2060,8 @@ def main() -> None:
             ts_metric = st.radio(
                 "Chọn chỉ số chuỗi thời gian:",
                 [
-                    "Điểm sao TB & Tỷ lệ phàn nàn Giá (Tách 151 cửa hàng nền vs 9 cửa hàng RM07)",
-                    "Tỷ lệ phàn nàn Đồ uống - Chứng minh Nghịch lý Simpson cụm RM07",
+                    "Điểm sao trung bình & Tỷ lệ phàn nàn Giá (Tách 151 cửa hàng nền vs 9 cửa hàng RM07)",
+                    "Tỷ lệ phàn nàn Đồ uống - Chứng minh Nghịch lý Simpson (bẫy gộp số liệu) cụm RM07",
                 ],
                 horizontal=True,
                 label_visibility="collapsed",
@@ -2085,12 +2095,12 @@ def main() -> None:
                     if "2025-06" in df_ts["month"].values:
                         fig_ts.add_vline(x="2025-06", line_dash="dot", line_color=WARM_PALETTE["red"], line_width=1.6)
                         fig_ts.add_annotation(
-                            x="2025-06", y=3.32, text="RM07 giảm sâu (Lag 1 sau biến động nhân sự 05/25)", showarrow=False,
+                            x="2025-06", y=3.32, text="RM07 giảm sâu (trễ 1 tháng sau biến động nhân sự 05/2025)", showarrow=False,
                             xanchor="left", xshift=4,
                             bgcolor="rgba(255,255,255,0.92)", borderpad=3,
                             font=dict(size=11, color=WARM_PALETTE["red"]),
                         )
-                    fig_ts.update_yaxes(title_text="Điểm sao TB (sao)", range=[2.95, 4.55], secondary_y=False)
+                    fig_ts.update_yaxes(title_text="Điểm sao trung bình (sao)", range=[2.95, 4.55], secondary_y=False)
                     fig_ts.update_yaxes(title_text="% Đánh giá phàn nàn Giá (%)", range=[0, 22], secondary_y=True)
                     fig_ts.update_layout(legend=H_LEGEND)
                     base_plotly_layout(fig_ts, height=390)
@@ -2121,7 +2131,7 @@ def main() -> None:
         with st.container(border=True, key="card_t1_hyp"):
             render_chart_card_header(
                 "🧭 Bảng Chốt Trạng thái 6/6 Nhận định Nội bộ (Q3: H1 - H6)",
-                "Kiểm định thống kê xác định trên Golden Dataset: phân tách rõ Quan sát, Kiểm định & Giới hạn nhân quả",
+                "Kiểm định thống kê xác định trên bộ dữ liệu sạch chuẩn hóa: phân tách rõ Quan sát, Kiểm định & Giới hạn nhân quả",
                 pill_text="6/6 Đã kiểm định",
                 pill_tone="brown",
             )
@@ -2152,7 +2162,7 @@ def main() -> None:
             with st.container(border=True, key="card_t2_pareto"):
                 tot_comp = int(df_pareto["Lượt chê"].sum())
                 render_chart_card_header(
-                    "Q2 - Pareto 9 Khía cạnh bị phàn nàn",
+                    "Q2 - Xếp hạng (Pareto) 9 Khía cạnh bị phàn nàn",
                     "Top 5 khía cạnh chiếm >80% tổng lượt phàn nàn; dẫn đầu là Giá & Giá trị và Tốc độ phục vụ",
                     pill_text=f"{fmt_int(tot_comp)} lượt",
                     pill_tone="red",
@@ -2169,7 +2179,7 @@ def main() -> None:
                     for i in range(len(df_pareto))
                 ]
                 fig_par.add_trace(go.Bar(
-                    x=df_pareto["Tên ngắn"],
+                    x=df_pareto["Tên ngắn"].map(vi_aspect),
                     y=df_pareto["Lượt chê"],
                     name="Số lượt phàn nàn (−1)",
                     marker_color=bar_cols_p,
@@ -2178,16 +2188,16 @@ def main() -> None:
                     cliponaxis=False,
                 ), secondary_y=False)
                 fig_par.add_trace(go.Scatter(
-                    x=df_pareto["Tên ngắn"],
+                    x=df_pareto["Tên ngắn"].map(vi_aspect),
                     y=df_pareto["Tích lũy Pareto (%)"],
-                    name="Tích lũy Pareto (%)",
+                    name="Tỷ lệ cộng dồn (%)",
                     mode="lines+markers",
                     line=dict(color=WARM_PALETTE["brown"], width=2.4),
                 ), secondary_y=True)
                 fig_par.add_hline(y=80, line_dash="dot", line_color=WARM_PALETTE["red"], secondary_y=True)
                 max_par_y = max(float(df_pareto["Lượt chê"].max()), 1.0)
                 fig_par.update_yaxes(title_text="Số lượt phàn nàn", range=[0, max_par_y * 1.22], secondary_y=False)
-                fig_par.update_yaxes(title_text="Tích lũy Pareto (%)", range=[0, 114], secondary_y=True)
+                fig_par.update_yaxes(title_text="Tỷ lệ cộng dồn (%)", range=[0, 114], secondary_y=True)
                 fig_par.update_layout(legend=H_LEGEND)
                 base_plotly_layout(fig_par, height=385)
                 st.plotly_chart(fig_par, width="stretch", theme=None)
@@ -2196,7 +2206,7 @@ def main() -> None:
             with st.container(border=True, key="card_t2_ols"):
                 render_chart_card_header(
                     "Q2 - Mức kéo giảm điểm sao theo OLS (hồi quy tuyến tính)",
-                    "Hệ số β_neg của OLS (hồi quy tuyến tính đa biến: mức giảm sao/lượt phàn nàn, p < 0,0001) & tác động lên chuỗi",
+                    "Mức giảm sao mỗi lượt phàn nàn theo hồi quy tuyến tính (OLS, độ tin cậy > 99,99%) và tác động lên toàn chuỗi",
                     pill_text="#1 Tốc độ",
                     pill_tone="red",
                 )
@@ -2215,16 +2225,16 @@ def main() -> None:
                 ]
                 fig_ols = go.Figure()
                 fig_ols.add_trace(go.Bar(
-                    y=df_ols["Tên ngắn"],
+                    y=df_ols["Tên ngắn"].map(vi_aspect),
                     x=df_ols["β_neg OLS (sao/lượt)"],
                     orientation="h",
                     marker_color=o_cols,
                     customdata=ols_labels,
-                    hovertemplate="<b>%{y}</b><br>Hệ số β_neg OLS: %{customdata}<extra></extra>",
+                    hovertemplate="<b>%{y}</b><br>Mức giảm sao/lượt (OLS): %{customdata}<extra></extra>",
                     showlegend=False,
                 ))
                 fig_ols.add_trace(go.Scatter(
-                    y=df_ols["Tên ngắn"],
+                    y=df_ols["Tên ngắn"].map(vi_aspect),
                     x=[0.05] * len(df_ols),
                     mode="text",
                     text=ols_labels,
@@ -2236,7 +2246,7 @@ def main() -> None:
                 fig_ols.update_layout(
                     xaxis=dict(
                         range=[-1.75, 1.65],
-                        title="Hệ số β_neg OLS (mức giảm sao/lượt phàn nàn)",
+                        title="Mức giảm sao mỗi lượt phàn nàn (OLS)",
                         zeroline=True,
                         zerolinewidth=1.5,
                         zerolinecolor="#CFC6BE",
@@ -2252,16 +2262,16 @@ def main() -> None:
             with st.container(border=True, key="card_t2_hm"):
                 render_chart_card_header(
                     "Q2 & H4 - Ma trận Tỷ lệ Phàn nàn (%) theo Loại hình × 9 Khía cạnh",
-                    "Nhóm Văn phòng tắc nghẽn Tốc độ phục vụ >30%; nhóm Mặt phố gặp trở ngại Gửi xe & Vị trí (7,71%) trong khi TTTM gần 0%",
+                    "Nhóm Văn phòng tắc nghẽn Tốc độ phục vụ >30%; nhóm Mặt phố gặp trở ngại Gửi xe & Vị trí (7,71%) trong khi Trung tâm thương mại gần 0%",
                     pill_text="Văn phòng >30%",
                     pill_tone="amber",
                 )
                 hm_cols = [ASPECT_SHORT_VI[a] for a in ASPECTS]
                 z_mat = df_hm[hm_cols].values
-                y_lbls = [f"{idx} (n={fmt_int(df_hm.loc[idx, 'n'])})" for idx in df_hm.index]
+                y_lbls = [f"{idx} ({fmt_int(df_hm.loc[idx, 'n'])} đánh giá)" for idx in df_hm.index]
                 fig_hm = go.Figure(data=go.Heatmap(
                     z=z_mat,
-                    x=hm_cols,
+                    x=[vi_aspect(c) for c in hm_cols],
                     y=y_lbls,
                     colorscale=[[0.0, "#FFF9F5"], [0.25, "#FCD5CE"], [0.6, "#D96666"], [1.0, WARM_PALETTE["red"]]],
                     text=np.vectorize(lambda v: f"{fmt_num(v, 2)}%")(z_mat),
@@ -2289,14 +2299,14 @@ def main() -> None:
                 df_cat_pi = df_cat_pi[df_cat_pi["category"] != "Bánh mì"].copy()
                 summary_rows = pd.DataFrame([
                     {
-                        "category": "TỔNG TB (23/22 SKU)",
+                        "category": "Trung bình chung (23/22 món)",
                         "pl_pi_before": pi_data["phuc_long"]["unweighted_before"],
                         "pl_pi_after": pi_data["phuc_long"]["unweighted_after"],
                         "kt_pi_before": pi_data["katinat"]["unweighted_before"],
                         "kt_pi_after": pi_data["katinat"]["unweighted_after"],
                     },
                     {
-                        "category": "TỔNG GIA QUYỀN Q",
+                        "category": "Trung bình theo sản lượng bán",
                         "pl_pi_before": pi_data["phuc_long"]["weighted_before"],
                         "pl_pi_after": pi_data["phuc_long"]["weighted_after"],
                         "kt_pi_before": pi_data["katinat"]["weighted_before"],
@@ -2318,7 +2328,7 @@ def main() -> None:
                 col_kt = "kt_pi_after" if pi_timing.startswith("Sau") else "kt_pi_before"
                 fig_pi = go.Figure()
                 fig_pi.add_trace(go.Bar(
-                    name="Vs Phúc Long (23 SKU)",
+                    name="So với Phúc Long (23 món)",
                     x=df_pi_plot["category"],
                     y=df_pi_plot[col_pl],
                     marker_color=WARM_PALETTE["red"],
@@ -2327,7 +2337,7 @@ def main() -> None:
                     cliponaxis=False,
                 ))
                 fig_pi.add_trace(go.Bar(
-                    name="Vs KATINAT (22 SKU)",
+                    name="So với KATINAT (22 món)",
                     x=df_pi_plot["category"],
                     y=df_pi_plot[col_kt],
                     marker_color=WARM_PALETTE["gold"],
@@ -2362,7 +2372,7 @@ def main() -> None:
                     {"Nhóm": "Đi kèm ≥1 lỗi vận hành (Chưa xứng giá tiền)", "Tỷ lệ (%)": sep["co_occur_with_ops_pct"], "Màu": WARM_PALETTE["red"]},
                     {"Nhóm": "↳ Kèm Tốc độ chậm", "Tỷ lệ (%)": co["toc_do_phuc_vu"]["pct_of_price_neg"], "Màu": WARM_PALETTE["coral"]},
                     {"Nhóm": "↳ Kèm Gửi xe & Vị trí", "Tỷ lệ (%)": co["gui_xe_vi_tri"]["pct_of_price_neg"], "Màu": WARM_PALETTE["gold"]},
-                    {"Nhóm": "↳ Kèm Thái độ NV", "Tỷ lệ (%)": co["nhan_vien"]["pct_of_price_neg"], "Màu": WARM_PALETTE["taupe"]},
+                    {"Nhóm": "↳ Kèm Thái độ nhân viên", "Tỷ lệ (%)": co["nhan_vien"]["pct_of_price_neg"], "Màu": WARM_PALETTE["taupe"]},
                     {"Nhóm": "Phàn nàn Giá đơn độc (không nêu lỗi khác)", "Tỷ lệ (%)": sep["standalone_price_pct"], "Màu": WARM_PALETTE["sand"]},
                 ])
                 fig_sep = go.Figure(go.Bar(
@@ -2386,7 +2396,7 @@ def main() -> None:
                 rm_pill = "RM07: -0,80★" if rm_view_state.startswith("Hiệu suất") else "Độ trễ 1-2 tháng"
                 render_chart_card_header(
                     "Q3-H3 & Q4 - Nhân sự nghỉ việc & Hiệu suất 10 mã quản lý vùng (RM01-RM10)",
-                    "Biến động điểm sao H1 → H2/2025 theo vùng và độ trễ nghỉ việc theo TWFE (hồi quy cố định 2 chiều cửa hàng & tháng)",
+                    "Biến động điểm sao nửa đầu → nửa cuối 2025 theo vùng và độ trễ nghỉ việc theo TWFE (hồi quy cố định 2 chiều cửa hàng & tháng)",
                     pill_text=rm_pill,
                     pill_tone="red",
                 )
@@ -2405,7 +2415,7 @@ def main() -> None:
                             x=df_rm["Quản lý vùng"],
                             y=df_rm["Biến động H1→H2/2025"],
                             marker_color=rm_cols,
-                            text=[f"{fmt_num(v, 2, signed=True)}★<br>(NV {fmt_num(t, 1)}%)" for v, t in zip(df_rm["Biến động H1→H2/2025"], df_rm["Nghỉ việc TB (%)"])],
+                            text=[f"{fmt_num(v, 2, signed=True)}★<br>(Nghỉ {fmt_num(t, 1)}%)" for v, t in zip(df_rm["Biến động H1→H2/2025"], df_rm["Nghỉ việc TB (%)"])],
                             textposition="outside",
                             cliponaxis=False,
                             customdata=df_rm[["Thành phố chính", "Số CH", "CH xấu đi rõ rệt", "Bayesian★ (gia quyền)"]],
@@ -2419,14 +2429,14 @@ def main() -> None:
                             annotation_position="top right",
                             annotation=dict(bgcolor="rgba(255,255,255,0.90)", borderpad=2),
                         )
-                        fig_rm.update_layout(yaxis=dict(range=[-1.32, 0.25], title="Biến động điểm sao H1 → H2/2025"))
+                        fig_rm.update_layout(yaxis=dict(range=[-1.32, 0.25], title="Biến động điểm sao nửa đầu → nửa cuối 2025"))
                         base_plotly_layout(fig_rm, height=370)
                         st.plotly_chart(fig_rm, width="stretch", theme=None)
                 else:
                     h3_lags = pd.DataFrame(data["res_05b"]["Q3_six_hypotheses"]["H3_staff_turnover_lag"]["twfe_aspect_lags_nospam"])
                     fig_h3 = make_subplots(specs=[[{"secondary_y": True}]])
                     fig_h3.add_trace(go.Bar(
-                        x=[f"Lag {l}T" for l in h3_lags["lag"]],
+                        x=[f"Trễ {l}T" for l in h3_lags["lag"]],
                         y=h3_lags["nv_neg_pp_beta_turnover"],
                         name="Tăng % phàn nàn Thái độ NV (đ%, phải)",
                         marker_color=WARM_PALETTE["gold"],
@@ -2436,7 +2446,7 @@ def main() -> None:
                         cliponaxis=False,
                     ), secondary_y=True)
                     fig_h3.add_trace(go.Scatter(
-                        x=[f"Lag {l}T" for l in h3_lags["lag"]],
+                        x=[f"Trễ {l}T" for l in h3_lags["lag"]],
                         y=h3_lags["stars_beta_turnover"],
                         name="Tác động lên Điểm sao (β, trái)",
                         mode="lines+markers+text",
@@ -2446,8 +2456,8 @@ def main() -> None:
                         cliponaxis=False,
                     ), secondary_y=False)
                     fig_h3.add_hline(y=0, line_dash="dash", line_color=WARM_PALETTE["brown"], secondary_y=False)
-                    fig_h3.update_yaxes(title_text="β Nghỉ việc → Điểm sao", range=[-0.65, 0.50], secondary_y=False)
-                    fig_h3.update_yaxes(title_text="β Nghỉ việc → % Phàn nàn NV (đ%)", range=[-10, 50], secondary_y=True)
+                    fig_h3.update_yaxes(title_text="Tác động nghỉ việc → Điểm sao", range=[-0.65, 0.50], secondary_y=False)
+                    fig_h3.update_yaxes(title_text="β Nghỉ việc → % Phàn nàn NV (điểm %)", range=[-10, 50], secondary_y=True)
                     fig_h3.update_layout(legend=H_LEGEND)
                     base_plotly_layout(fig_h3, height=370)
                     st.plotly_chart(fig_h3, width="stretch", theme=None)
@@ -2489,7 +2499,7 @@ def main() -> None:
                     name="DiD %Δ Đơn hoàn thành",
                 ))
                 fig_did.update_layout(
-                    xaxis=dict(tickmode="array", tickvals=t_list, ticktext=[f"t{t:+d}" if t != 0 else "t=0" for t in t_list], title="Tháng tương đối so với khai trương cửa hàng mới (≤500m)"),
+                    xaxis=dict(tickmode="array", tickvals=t_list, ticktext=[f"t{t:+d}" if t != 0 else "Mở mới (t=0)" for t in t_list], title="Tháng tương đối so với khai trương cửa hàng mới (≤500m)"),
                     yaxis=dict(range=[-20, 12], title="%Δ Đơn hoàn thành vs Đối chứng"),
                     showlegend=False,
                     annotations=[
@@ -2579,11 +2589,11 @@ def main() -> None:
                     "Thành phố": df_w["city"].values,
                     "Loại hình": df_w["store_type"].values,
                     "Quản lý vùng": df_w["region_manager"].values,
-                    "PS_i": df_w["priority_score"].round(3).values,
-                    "CX (/100)": df_w["cx_score_100"].round(1).values,
-                    "Bayes★": df_w["active_bayes_stars"].round(3).values,
-                    "H1→H2": df_w["delta_h2_h1"].round(3).values,
-                    "Chờ P90 (p)": df_w["wait_p90"].round(1).values,
+                    "Ưu tiên (PS_i)": df_w["priority_score"].round(3).values,
+                    "Điểm CX (/100)": df_w["cx_score_100"].round(1).values,
+                    "Sao hiệu chỉnh": df_w["active_bayes_stars"].round(3).values,
+                    "Nửa đầu→cuối 25": df_w["delta_h2_h1"].round(3).values,
+                    "Chờ 90% đơn (phút)": df_w["wait_p90"].round(1).values,
                     "Nghỉ việc %": df_w["turnover_weighted_pct"].round(1).values,
                     "Top 2 khía cạnh phàn nàn": df_w["Top 2 phàn nàn"].values,
                 })
@@ -2611,10 +2621,10 @@ def main() -> None:
                     "Tên cửa hàng": df_best["store_name"].values,
                     "Thành phố": df_best["city"].values,
                     "Loại hình": df_best["store_type"].values,
-                    "CX (/100)": df_best["cx_score_100"].round(1).values,
-                    "Bayes★": df_best["active_bayes_stars"].round(3).values,
+                    "Điểm CX (/100)": df_best["cx_score_100"].round(1).values,
+                    "Sao hiệu chỉnh": df_best["active_bayes_stars"].round(3).values,
                     "Chênh đối thủ": df_best["active_gap_vs_comp"].round(3).values,
-                    "Chờ P90 (p)": df_best["wait_p90"].round(1).values,
+                    "Chờ 90% đơn (phút)": df_best["wait_p90"].round(1).values,
                 })
                 st.dataframe(df_b_disp, width="stretch", hide_index=True, height=408)
                 st.download_button(
@@ -2677,11 +2687,11 @@ def main() -> None:
         m1, m2, m3, m4, m5, m6 = st.columns(6)
         b_val = prof["bayesian_stars_nospam"] if exclude_spam else prof["bayesian_stars"]
         g_val = prof["rating_gap_vs_comp_nospam"] if exclude_spam else prof["rating_gap_vs_comp"]
-        m1.metric("Bayesian★ (Đã lọc)" if exclude_spam else "Bayesian★ (Chưa lọc)", f"{fmt_num(b_val, 3)}★", f"{fmt_num(g_val, 3, signed=True)}★ vs đối thủ" if pd.notna(g_val) else "Không có đối thủ gần")
+        m1.metric("Sao hiệu chỉnh (Bayesian★ - Đã lọc)" if exclude_spam else "Sao hiệu chỉnh (Bayesian★ - Chưa lọc)", f"{fmt_num(b_val, 3)}★", f"{fmt_num(g_val, 3, signed=True)}★ vs đối thủ" if pd.notna(g_val) else "Không có đối thủ gần")
         m2.metric("Điểm CX (/100)", fmt_num(prof["cx_score_100"], 1), f"PS_i = {fmt_num(prof['priority_score'], 2, signed=True)}")
-        m3.metric("Biến động H1→H2/25", f"{fmt_num(prof['delta_h2_h1'], 3, signed=True)}★" if pd.notna(prof["delta_h2_h1"]) else "Mới mở", "Báo động đỏ BG1" if prof["is_deteriorating_bg1"] else "Ổn định")
+        m3.metric("Biến động nửa cuối 2025", f"{fmt_num(prof['delta_h2_h1'], 3, signed=True)}★" if pd.notna(prof["delta_h2_h1"]) else "Mới mở", "Báo động đỏ" if prof["is_deteriorating_bg1"] else "Ổn định")
         m4.metric("Chờ sáng P90 (90% đơn)", f"{fmt_num(prof['morning_peak_wait_p90'], 1)}p" if pd.notna(prof["morning_peak_wait_p90"]) else "N/A", f"Toàn ngày P90: {fmt_num(prof['wait_p90'], 1)}p")
-        m5.metric("Nghỉ việc TB/tháng", f"{fmt_num(prof['turnover_weighted_pct'], 1)}%", f"Thâm niên: {fmt_num(prof['avg_tenure_weighted'], 1)} tháng")
+        m5.metric("Nghỉ việc trung bình/tháng", f"{fmt_num(prof['turnover_weighted_pct'], 1)}%", f"Thâm niên: {fmt_num(prof['avg_tenure_weighted'], 1)} tháng")
         m6.metric("Đánh giá hiển thị", fmt_int(dd["n_reviews_active"]), f"Tiêu cực AI: {fmt_num(prof['neg_ai_pct_ns'], 1)}%")
 
         st.markdown("<div style='height:0.55rem;'></div>", unsafe_allow_html=True)
@@ -2699,7 +2709,7 @@ def main() -> None:
                 df_ac = dd["aspect_comparison"]
                 chart_kind = st.radio(
                     "Dạng biểu đồ 9 khía cạnh:",
-                    ["Cột ngang so sánh", "Biểu đồ Radar"],
+                    ["Cột ngang so sánh", "Biểu đồ mạng nhện (Radar)"],
                     horizontal=True,
                     label_visibility="collapsed",
                     key="t3_chart_kind",
@@ -2715,7 +2725,7 @@ def main() -> None:
                     ))
                     fig_ac.add_trace(go.Bar(
                         y=df_ac_s["Khía cạnh"], x=df_ac_s["TB Chuỗi (%)"], orientation="h",
-                        name="TB toàn chuỗi", marker_color=WARM_PALETTE["sand"],
+                        name="Trung bình toàn chuỗi", marker_color=WARM_PALETTE["sand"],
                     ))
                     max_ac_x = max(float(df_ac_s["Cửa hàng (%)"].max()), float(df_ac_s["TB Chuỗi (%)"].max()), 10.0)
                     fig_ac.update_layout(barmode="group", xaxis=dict(range=[0, max_ac_x * 1.18], title="% Đánh giá phàn nàn"), legend=H_LEGEND)
@@ -2727,7 +2737,7 @@ def main() -> None:
                     ch_r = df_ac["TB Chuỗi (%)"].tolist() + [df_ac["TB Chuỗi (%)"].iloc[0]]
                     fig_rad = go.Figure()
                     fig_rad.add_trace(go.Scatterpolar(r=st_r, theta=cats_r, fill="toself", name=f"Cửa hàng {sid}", line_color=WARM_PALETTE["red"], fillcolor="rgba(178,40,48,0.22)"))
-                    fig_rad.add_trace(go.Scatterpolar(r=ch_r, theta=cats_r, fill="toself", name="TB toàn chuỗi", line_color=WARM_PALETTE["brown"], fillcolor="rgba(83,56,44,0.10)"))
+                    fig_rad.add_trace(go.Scatterpolar(r=ch_r, theta=cats_r, fill="toself", name="Trung bình toàn chuỗi", line_color=WARM_PALETTE["brown"], fillcolor="rgba(83,56,44,0.10)"))
                     fig_rad.update_layout(polar=dict(radialaxis=dict(visible=True)), legend=H_LEGEND)
                     base_plotly_layout(fig_rad, height=365)
                     fig_rad.update_layout(margin=dict(t=56, b=40))
@@ -2753,7 +2763,7 @@ def main() -> None:
                 ), secondary_y=False)
                 if "2025-03" in df_m["month"].values:
                     fig_m.add_vline(x="2025-03", line_dash="dash", line_color=WARM_PALETTE["brown"])
-                fig_m.update_yaxes(title_text="Điểm sao TB", range=[2.0, 5.05], secondary_y=False)
+                fig_m.update_yaxes(title_text="Điểm sao trung bình", range=[2.0, 5.05], secondary_y=False)
                 fig_m.update_yaxes(title_text="Tỷ lệ nghỉ việc (%)", range=[0, max(28.0, float(df_m["turnover_pct"].max() or 20) + 5)], secondary_y=True)
                 fig_m.update_layout(legend=H_LEGEND)
                 base_plotly_layout(fig_m, height=392)
@@ -2828,25 +2838,25 @@ def main() -> None:
             <div class="arch-shell">
                 <div class="arch-shell-head">
                     <div class="arch-shell-title">🤖 Trợ lý Ảo Hỏi Đáp CX Highlands Coffee - Kiến trúc 3 Lớp Chống Sai Lệch Số Liệu</div>
-                    <span class="chart-pill green">{AGENT_MODEL_ID} · temperature = 0 · 0% Sai lệch số liệu AI</span>
+                    <span class="chart-pill green">{AGENT_MODEL_ID} · chế độ chuẩn xác tuyệt đối (temperature = 0) · 0% Sai lệch số liệu AI</span>
                 </div>
                 <div class="arch-grid">
                     <div class="arch-subcard">
                         <div class="arch-sub-title">1. Kho dữ liệu sạch cố định</div>
                         <div class="arch-sub-body">
-                            Chỉ đọc Golden Dataset <code>data/clean/*.parquet</code> và bộ kết quả đã kiểm định <code>05b</code> (8/8 đối soát tổng = 0, tuyệt đối không sửa dữ liệu gốc).
+                            Chỉ đọc kho dữ liệu sạch cố định (chỉ đọc) và bộ kết quả đã kiểm định (8/8 đối soát tổng bằng 0, tuyệt đối không sửa dữ liệu gốc).
                         </div>
                     </div>
                     <div class="arch-subcard">
                         <div class="arch-sub-title">2. Máy tính tự tính toán 100%</div>
                         <div class="arch-sub-body">
-                            <b>11 công cụ Python/Pandas</b> chạy xác định ngoài LLM: mọi chỉ số sao, xếp hạng <code>PS_i</code> (ưu tiên can thiệp), <code>PVM</code> (giá-sản lượng-cơ cấu), <code>DiD</code> (so sánh trước - sau với đối chứng) và trích dẫn đánh giá đều tính bằng mã chuẩn.
+                            <b>11 công cụ lập trình tự động tính toán</b> (chạy tách biệt ngoài mô hình ngôn ngữ AI): mọi chỉ số sao, xếp hạng ưu tiên can thiệp (<code>PS_i</code>), phân rã giá - sản lượng - cơ cấu (<code>PVM</code>), so sánh trước - sau với đối chứng (<code>DiD</code>) và trích dẫn đánh giá đều do máy tính tự tính chuẩn.
                         </div>
                     </div>
                     <div class="arch-subcard">
                         <div class="arch-sub-title">3. Hàng rào kiểm định phạm vi dữ liệu</div>
                         <div class="arch-sub-body">
-                            Tự động từ chối 5 nhóm ngoài phạm vi: doanh thu tuyệt đối mẫu 5%, chi phí/P&amp;L thiếu, BCTC KATINAT 2024-2025, kết luận nhân quả thiếu cơ sở &amp; mã cửa hàng/năm ngoài dữ liệu (<code>HL999</code>, <code>2026</code>).
+                            Tự động từ chối 5 nhóm ngoài phạm vi: doanh thu tuyệt đối mẫu 5%, chi phí / báo cáo lãi lỗ (P&amp;L) thiếu, báo cáo tài chính KATINAT 2024-2025, kết luận nhân quả thiếu cơ sở &amp; mã cửa hàng/năm ngoài dữ liệu (<code>HL999</code>, <code>2026</code>).
                         </div>
                     </div>
                 </div>
@@ -2932,13 +2942,13 @@ def main() -> None:
                     meta_badges = [
                         f"⏱️ `{item['latency_sec']:.2f}s`",
                         f"🧮 Công cụ chạy: `{len(item['tool_calls'])}`",
-                        f"🪙 Tokens: `{fmt_int(item['total_tokens'])}`",
+                        f"🪙 Độ dài xử lý (Tokens): `{fmt_int(item['total_tokens'])}`",
                     ]
                     if item["guardrails_triggered"]:
                         meta_badges.append(f"🛡️ Hàng rào kích hoạt: `{', '.join(item['guardrails_triggered'])}`")
                     st.caption(" &nbsp;|&nbsp; ".join(meta_badges))
                     st.markdown(item["answer_md"])
-                    with st.expander("🔍 Minh bạch Công cụ tính toán & Dữ liệu JSON gốc (Kiểm chứng 0% sai lệch số liệu AI)", expanded=False):
+                    with st.expander("🔍 Minh bạch Công cụ tính toán & Dữ liệu kỹ thuật gốc (JSON - Kiểm chứng 0% sai lệch số liệu)", expanded=False):
                         if item["guardrails_triggered"]:
                             st.warning(f"Hàng rào đã kích hoạt: {', '.join(item['guardrails_triggered'])}")
                         if item["tool_calls"]:
