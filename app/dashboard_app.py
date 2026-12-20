@@ -2686,17 +2686,24 @@ def main() -> None:
                 fig_did.add_vrect(x0=-0.5, x1=6.5, fillcolor=BRAND_COLORS["red_soft"], opacity=0.42, line_width=0)
                 fig_did.add_hline(y=0, line_color=WARM_PALETTE["brown"], line_width=1.2)
                 fig_did.add_vline(x=-0.5, line_dash="dash", line_color=WARM_PALETTE["red"], line_width=1.6)
+                fig_did.add_trace(go.Bar(
+                    x=t_list,
+                    y=pcts,
+                    marker=dict(color=cols_e, opacity=0.22, line=dict(width=0)),
+                    hoverinfo="skip",
+                    showlegend=False,
+                ))
                 fig_did.add_trace(go.Scatter(
                     x=t_list, y=pcts, mode="lines+markers",
-                    line=dict(color=WARM_PALETTE["brown"], width=2.0),
-                    marker=dict(color=cols_e, size=9),
+                    line=dict(color=WARM_PALETTE["brown"], width=2.2),
+                    marker=dict(color=cols_e, size=10, line=dict(color="#FFFFFF", width=1.6)),
                     error_y=dict(type="data", symmetric=False, array=err_hi, arrayminus=err_lo, color=WARM_PALETTE["red"]),
                     hovertemplate="Tháng t%{x:+d}: <b>%{y:+.2f}%</b><extra></extra>",
                     name="DiD %Δ Đơn hoàn thành",
                 ))
                 fig_did.update_layout(
                     xaxis=dict(tickmode="array", tickvals=t_list, ticktext=[f"t{t:+d}" if t != 0 else "Mở mới (t=0)" for t in t_list], title="Tháng tương đối so với khai trương cửa hàng mới (≤500m)"),
-                    yaxis=dict(range=[-20, 12], title="%Δ Đơn hoàn thành vs Đối chứng"),
+                    yaxis=dict(range=[-20, 12], title="% Thay đổi lượng đơn so với nhóm đối chứng"),
                     showlegend=False,
                     annotations=[
                         dict(x=-3.5, y=9.5, text="Xu hướng song song hợp lệ<br>F=1,12 (p=0,3525)", showarrow=False, bgcolor="#FFFFFF", bordercolor=WARM_PALETTE["green"], font=dict(size=10.5, color=WARM_PALETTE["green"])),
