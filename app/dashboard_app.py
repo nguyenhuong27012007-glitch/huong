@@ -358,6 +358,17 @@ CUSTOM_CSS = """
         pointer-events: none !important;
     }
 
+    /* Ép màu chữ nâu đậm trên nền trắng cho mọi Tooltip Plotly (chống lỗi ô trắng mất chữ) */
+    .js-plotly-plot .hoverlayer .hovertext text,
+    .js-plotly-plot .hoverlayer .hovertext tspan {
+        fill: #2B1E18 !important;
+        color: #2B1E18 !important;
+    }
+    .js-plotly-plot .hoverlayer .hovertext path {
+        fill: #FFFFFF !important;
+        stroke: #C9A25B !important;
+    }
+
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
     [data-testid="stSidebar"] [data-testid="stCheckbox"] label > div:first-of-type,
     [data-testid="stSidebar"] label[data-baseweb="checkbox"] > div:first-child {
@@ -1282,7 +1293,11 @@ def base_plotly_layout(fig: go.Figure, height: int = 385, title: str = "") -> go
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="#FFFFFF",
         font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif", size=12, color="#2B1E18"),
-        hoverlabel=dict(bgcolor="#FFFFFF", bordercolor="#E5DDD5", font_size=12, font_color="#2B1E18"),
+        hoverlabel=dict(
+            bgcolor="#FFFFFF",
+            bordercolor="#C9A25B",
+            font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif", size=12.5, color="#2B1E18"),
+        ),
     )
     if title:
         layout_kwargs["title"] = dict(
@@ -2098,21 +2113,42 @@ def main() -> None:
                     )
                     for d in df_ols["Kéo tụt sao chuỗi"]
                 ]
-                fig_ols = go.Figure(go.Bar(
+                ols_labels = [
+                    f"{fmt_num(b, 2)}★ (Tác động: {fmt_num(d, 3, signed=True)}★)"
+                    for b, d in zip(df_ols["β_neg OLS (sao/lượt)"], df_ols["Kéo tụt sao chuỗi"])
+                ]
+                fig_ols = go.Figure()
+                fig_ols.add_trace(go.Bar(
                     y=df_ols["Tên ngắn"],
                     x=df_ols["β_neg OLS (sao/lượt)"],
                     orientation="h",
                     marker_color=o_cols,
-                    text=[f"{fmt_num(b, 2)}★  (Tác động: {fmt_num(d, 3, signed=True)}★)" for b, d in zip(df_ols["β_neg OLS (sao/lượt)"], df_ols["Kéo tụt sao chuỗi"])],
-                    textposition="outside",
-                    cliponaxis=False,
+                    customdata=ols_labels,
+                    hovertemplate="<b>%{y}</b><br>Hệ số β_neg OLS: %{customdata}<extra></extra>",
+                    showlegend=False,
+                ))
+                fig_ols.add_trace(go.Scatter(
+                    y=df_ols["Tên ngắn"],
+                    x=[0.05] * len(df_ols),
+                    mode="text",
+                    text=ols_labels,
+                    textposition="middle right",
+                    textfont=dict(size=11.5, color="#2B1E18"),
+                    hoverinfo="skip",
+                    showlegend=False,
                 ))
                 fig_ols.update_layout(
-                    xaxis=dict(range=[-2.95, 0.12], title="Hệ số β_neg OLS (mức giảm sao/lượt phàn nàn)"),
+                    xaxis=dict(
+                        range=[-1.75, 1.65],
+                        title="Hệ số β_neg OLS (mức giảm sao/lượt phàn nàn)",
+                        zeroline=True,
+                        zerolinewidth=1.5,
+                        zerolinecolor="#CFC6BE",
+                    ),
                     yaxis=dict(autorange="reversed"),
                 )
                 base_plotly_layout(fig_ols, height=385)
-                st.plotly_chart(fig_ols, width="stretch")
+                st.plotly_chart(fig_ols, width="stretch", theme=None)
 
         # Hàng 2: Heatmap 5 Loại hình × 9 Khía cạnh
         df_hm = compute_storetype_aspect_heatmap(rev_f)
