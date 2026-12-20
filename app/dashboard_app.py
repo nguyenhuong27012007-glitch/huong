@@ -1287,11 +1287,21 @@ H_LEGEND = dict(
 
 def base_plotly_layout(fig: go.Figure, height: int = 385, title: str = "") -> go.Figure:
     """Chuẩn hóa bố cục Plotly sạch, thoáng, chống đè chữ và cắt nhãn trục."""
+    trace_types = {getattr(tr, "type", "") for tr in fig.data}
+    has_hbar = any(getattr(tr, "orientation", None) == "h" for tr in fig.data)
+    if has_hbar:
+        default_hovermode = "y unified"
+    elif trace_types & {"heatmap", "scatterpolar", "pie"}:
+        default_hovermode = "closest"
+    else:
+        default_hovermode = "x unified"
+
     layout_kwargs: Dict[str, Any] = dict(
         height=height,
         margin=dict(l=55, r=35, t=88 if title else 44, b=45),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="#FFFFFF",
+        hovermode=default_hovermode,
         font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif", size=12, color="#2B1E18"),
         hoverlabel=dict(
             bgcolor="#FFFFFF",
