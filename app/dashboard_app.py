@@ -368,7 +368,9 @@ CUSTOM_CSS = """
 
     /* Ép màu chữ nâu đậm trên nền trắng cho mọi Tooltip Plotly (chống lỗi ô trắng mất chữ) */
     .js-plotly-plot .hoverlayer .hovertext text,
-    .js-plotly-plot .hoverlayer .hovertext tspan {
+    .js-plotly-plot .hoverlayer .hovertext tspan,
+    .js-plotly-plot .hoverlayer .legend text,
+    .js-plotly-plot .hoverlayer .legend tspan {
         fill: #2B1E18 !important;
         color: #2B1E18 !important;
     }
@@ -415,7 +417,7 @@ CUSTOM_CSS = """
         gap: 1.1rem;
         width: 100%;
         overflow-x: auto;
-        padding: 0.4rem 0.2rem 1.8rem 0.2rem;
+        padding: 2.6rem 0.2rem 1.8rem 0.2rem;
     }
     .hl-hm-wrap {
         flex: 1 1 auto;
@@ -1560,6 +1562,8 @@ def inject_liquid_glass_3d_js() -> None:
 # =============================================================================
 # CÁC HÀM DỰNG THÀNH PHẦN GIAO DIỆN & BỐ CỤC PLOTLY
 # =============================================================================
+PLOTLY_CONFIG = {"displayModeBar": False, "displaylogo": False}
+
 H_LEGEND = dict(
     orientation="h",
     y=1.02,
@@ -1679,7 +1683,7 @@ def _polish_hyp_display(text: str) -> str:
         ("chê giá", "phàn nàn về giá"),
         ("chê đồ uống", "phàn nàn đồ uống"),
         ("chê tốc độ", "phàn nàn tốc độ"),
-        ("chê NV", "phàn nàn thái độ NV"),
+        ("chê NV", "phàn nàn thái độ nhân viên"),
         ("xóa sổ nỗi đau Gửi xe", "giải quyết điểm nghẽn Gửi xe"),
         ("đánh sập đúng", "giảm sâu rõ rệt tại"),
     ]
@@ -2104,26 +2108,38 @@ def main() -> None:
                     ))
                     fig_q1.update_layout(barmode="group", yaxis=dict(range=[3.75, 4.55], title="Điểm sao (1-5)"), legend=H_LEGEND)
                     base_plotly_layout(fig_q1, height=370)
-                    st.plotly_chart(fig_q1, width="stretch", theme=None)
+                    st.plotly_chart(fig_q1, width="stretch", theme=None, config=PLOTLY_CONFIG)
                 elif len(df_brand) > 0:
                     bar_cols = [
                         WARM_PALETTE["red"] if b in ("Phúc Long", "KATINAT") else WARM_PALETTE["taupe"]
                         for b in df_brand["Thương hiệu đối thủ"]
                     ]
+                    br_labels = [f"{fmt_num(g, 3, signed=True)}★ ({n} cửa hàng)" for g, n in zip(df_brand["Chênh lệch (Gap)"], df_brand["Số CH cạnh tranh"])]
                     fig_br = go.Figure()
                     fig_br.add_trace(go.Bar(
                         y=df_brand["Thương hiệu đối thủ"],
                         x=df_brand["Chênh lệch (Gap)"],
                         orientation="h",
                         marker_color=bar_cols,
-                        text=[f"{fmt_num(g, 3, signed=True)}★ ({n} cửa hàng)" for g, n in zip(df_brand["Chênh lệch (Gap)"], df_brand["Số CH cạnh tranh"])],
-                        textposition="outside",
+                        customdata=df_brand["Số CH cạnh tranh"],
+                        hovertemplate="Chênh lệch: <b>%{x:+.3f}★</b> (%{customdata} cửa hàng)<extra></extra>",
+                        showlegend=False,
+                    ))
+                    fig_br.add_trace(go.Scatter(
+                        mode="text",
+                        x=[0.015] * len(df_brand),
+                        y=df_brand["Thương hiệu đối thủ"],
+                        text=br_labels,
+                        textposition="middle right",
+                        textfont=dict(size=11.5, color="#2B1E18"),
                         cliponaxis=False,
+                        hoverinfo="skip",
+                        showlegend=False,
                     ))
                     fig_br.add_vline(x=0, line_color=WARM_PALETTE["brown"], line_width=1.5)
-                    fig_br.update_layout(xaxis=dict(range=[-0.50, 0.15], title="Chênh lệch Highlands − Đối thủ trung bình (sao)"))
+                    fig_br.update_layout(xaxis=dict(range=[-0.45, 0.38], title="Chênh lệch Highlands − Đối thủ trung bình (sao)"))
                     base_plotly_layout(fig_br, height=370)
-                    st.plotly_chart(fig_br, width="stretch", theme=None)
+                    st.plotly_chart(fig_br, width="stretch", theme=None, config=PLOTLY_CONFIG)
                 else:
                     st.info("Không có dữ liệu đối thủ ghép cặp trong phạm vi lọc hiện tại.")
 
@@ -2131,8 +2147,8 @@ def main() -> None:
             with st.container(border=True, key="card_t1_pvm"):
                 render_chart_card_header(
                     "Q5 - Phân rã PVM (biến động giá, sản lượng và cơ cấu) theo điểm %",
-                    "142 cửa hàng cửa hàng hoạt động đủ 2 năm · Sai số = 0 VNĐ · Không công bố VNĐ tuyệt đối (mẫu 5%)",
-                    pill_text=f"+{fmt_num(kpis['pvm_gross_rev_pct'], 2)}% YoY",
+                    "142 cửa hàng hoạt động đủ 2 năm · Sai số = 0 VNĐ · Không công bố VNĐ tuyệt đối (mẫu 5%)",
+                    pill_text=f"+{fmt_num(kpis['pvm_gross_rev_pct'], 2)}% cùng kỳ",
                     pill_tone="green",
                 )
                 v_pp = float(kpis["pvm_vol_pp"])
@@ -2170,9 +2186,9 @@ def main() -> None:
                 ]
                 pvm_hover = [
                     f"<b>Sản lượng</b><br>Đóng góp: <b>+{fmt_num(v_pp, 2)} điểm %</b> (40,5% tăng trưởng)<br>Từ 0,00% → {fmt_num(step1_top, 2)}%",
-                    f"<b>Tăng giá (Price - 01/03/2025)</b><br>Đóng góp: <b>+{fmt_num(p_pp, 2)} điểm %</b> (59,8% tăng trưởng)<br>Từ {fmt_num(step1_top, 2)}% → {fmt_num(step2_top, 2)}%",
-                    f"<b>Cơ cấu (Mix - Nhóm món & cỡ)</b><br>Đóng góp: <b>{fmt_num(m_pp, 2, signed=True)} điểm %</b> (−0,3% tăng trưởng)<br>Từ {fmt_num(step2_top, 2)}% → {fmt_num(tot_pp, 2)}%",
-                    f"<b>Tổng %Δ Doanh số gộp (cùng kỳ)</b><br>Tổng cộng: <b>+{fmt_num(tot_pp, 2)}%</b> (Sai số PVM = 0,0 VNĐ)",
+                    f"<b>Tăng giá (01/03/2025)</b><br>Đóng góp: <b>+{fmt_num(p_pp, 2)} điểm %</b> (59,8% tăng trưởng)<br>Từ {fmt_num(step1_top, 2)}% → {fmt_num(step2_top, 2)}%",
+                    f"<b>Cơ cấu (Nhóm món & cỡ)</b><br>Đóng góp: <b>{fmt_num(m_pp, 2, signed=True)} điểm %</b> (−0,3% tăng trưởng)<br>Từ {fmt_num(step2_top, 2)}% → {fmt_num(tot_pp, 2)}%",
+                    f"<b>Tổng % thay đổi doanh số gộp (cùng kỳ)</b><br>Tổng cộng: <b>+{fmt_num(tot_pp, 2)}%</b> (Sai số PVM = 0,0 VNĐ)",
                 ]
 
                 fig_pvm = go.Figure()
@@ -2237,7 +2253,7 @@ def main() -> None:
                     automargin=True,
                     range=[0, 14.5],
                     dtick=3,
-                    title="Đóng góp vào %Δ Doanh số mẫu 5% (điểm %)",
+                    title="Đóng góp vào % thay đổi doanh số mẫu 5% (điểm %)",
                     title_font=dict(size=11.2),
                     tickfont=dict(size=10.8),
                     gridcolor="#F2ECE6",
@@ -2245,7 +2261,7 @@ def main() -> None:
                     zerolinewidth=1.5,
                     zerolinecolor="#CFC6BE",
                 )
-                st.plotly_chart(fig_pvm, width="stretch", theme=None)
+                st.plotly_chart(fig_pvm, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         # Hàng biểu đồ 2: Chuỗi thời gian 24 tháng tách 151 cửa hàng nền vs 9 cửa hàng cụm RM07
         with st.container(border=True, key="card_t1_ts"):
@@ -2303,7 +2319,7 @@ def main() -> None:
                     fig_ts.update_yaxes(title_text="% Đánh giá phàn nàn Giá (%)", range=[0, 22], secondary_y=True)
                     fig_ts.update_layout(legend=H_LEGEND)
                     base_plotly_layout(fig_ts, height=390)
-                    st.plotly_chart(fig_ts, width="stretch", theme=None)
+                    st.plotly_chart(fig_ts, width="stretch", theme=None, config=PLOTLY_CONFIG)
                 else:
                     fig_dr = go.Figure()
                     if df_ts["drink_neg_non_rm07"].notna().any():
@@ -2324,7 +2340,7 @@ def main() -> None:
                         fig_dr.add_vline(x="2025-03", line_dash="dash", line_color=WARM_PALETTE["brown"])
                     fig_dr.update_layout(yaxis=dict(title="% Đánh giá phàn nàn Đồ uống & Đồ ăn"), legend=H_LEGEND)
                     base_plotly_layout(fig_dr, height=380)
-                    st.plotly_chart(fig_dr, width="stretch", theme=None)
+                    st.plotly_chart(fig_dr, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         # Bảng chốt trạng thái 6/6 Nhận định H1-H6
         with st.container(border=True, key="card_t1_hyp"):
@@ -2399,7 +2415,7 @@ def main() -> None:
                 fig_par.update_yaxes(title_text="Tỷ lệ cộng dồn (%)", range=[0, 114], secondary_y=True)
                 fig_par.update_layout(legend=H_LEGEND)
                 base_plotly_layout(fig_par, height=385)
-                st.plotly_chart(fig_par, width="stretch", theme=None)
+                st.plotly_chart(fig_par, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         with c_t2:
             with st.container(border=True, key="card_t2_ols"):
@@ -2439,12 +2455,13 @@ def main() -> None:
                     text=ols_labels,
                     textposition="middle right",
                     textfont=dict(size=11.5, color="#2B1E18"),
+                    cliponaxis=False,
                     hoverinfo="skip",
                     showlegend=False,
                 ))
                 fig_ols.update_layout(
                     xaxis=dict(
-                        range=[-1.75, 1.65],
+                        range=[-1.75, 2.05],
                         title="Mức giảm sao mỗi lượt phàn nàn (OLS)",
                         zeroline=True,
                         zerolinewidth=1.5,
@@ -2453,7 +2470,7 @@ def main() -> None:
                     yaxis=dict(autorange="reversed"),
                 )
                 base_plotly_layout(fig_ols, height=385)
-                st.plotly_chart(fig_ols, width="stretch", theme=None)
+                st.plotly_chart(fig_ols, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         # Hàng 2: Heatmap 5 Loại hình × 9 Khía cạnh
         df_hm = compute_storetype_aspect_heatmap(rev_f)
@@ -2470,7 +2487,7 @@ def main() -> None:
                 z_mat = df_hm[hm_cols].values
                 z_max = max(float(np.nanmax(z_mat)), 1.0)
 
-                def _hm_bg_fg(val: float) -> Tuple[str, str]:
+                def _hm_bg_fg(val: float) -> tuple[str, str]:
                     ratio = min(max(val / z_max, 0.0), 1.0)
                     stops = [
                         (0.00, (255, 249, 245)),
@@ -2511,7 +2528,7 @@ def main() -> None:
                     '<div class="hl-hm-cbar-title">% Phàn nàn</div>'
                     '<div class="hl-hm-cbar-body">'
                     '<div class="hl-hm-cbar-grad"></div>'
-                    '<div class="hl-hm-cbar-ticks"><span>30</span><span>20</span><span>10</span><span>0</span></div>'
+                    f'<div class="hl-hm-cbar-ticks"><span>{fmt_num(z_max, 0)}</span><span>{fmt_num(z_max * 2 / 3, 0)}</span><span>{fmt_num(z_max / 3, 0)}</span><span>0</span></div>'
                     '</div></div>'
                 )
                 st.markdown(
@@ -2594,7 +2611,7 @@ def main() -> None:
                 )
                 fig_pi.update_layout(barmode="group", yaxis=dict(range=[65, 168], title="Chỉ số Giá (>100 = đắt hơn)"), legend=H_LEGEND)
                 base_plotly_layout(fig_pi, height=370)
-                st.plotly_chart(fig_pi, width="stretch", theme=None)
+                st.plotly_chart(fig_pi, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         with c_q5b:
             with st.container(border=True, key="card_t2_sep"):
@@ -2603,7 +2620,7 @@ def main() -> None:
                 hw = sep["post_hike_high_wait_q75_vs_low_wait_q25_stores"]
                 render_chart_card_header(
                     "Q5 - Tách biệt 'Giá cao' và 'Chưa xứng đáng với giá tiền'",
-                    f"Hậu tăng giá: Nhóm cửa hàng chờ lâu (Q75 P90) phàn nàn giá {fmt_num(hw['rate1_pct'], 2)}% vs nhóm cửa hàng phục vụ nhanh (Q25 P90) {fmt_num(hw['rate2_pct'], 2)}% (gấp 1,94×, p < 0,0001)",
+                    f"Hậu tăng giá: Nhóm 25% cửa hàng chờ lâu nhất phàn nàn giá {fmt_num(hw['rate1_pct'], 2)}% so với nhóm 25% nhanh nhất {fmt_num(hw['rate2_pct'], 2)}% (gấp 1,94 lần, có ý nghĩa thống kê rất cao)",
                     pill_text="79,55% kèm lỗi",
                     pill_tone="red",
                 )
@@ -2625,7 +2642,7 @@ def main() -> None:
                 ))
                 fig_sep.update_layout(xaxis=dict(range=[0, 96], title="% trong 6.982 lượt phàn nàn Giá"), yaxis=dict(autorange="reversed"))
                 base_plotly_layout(fig_sep, height=398)
-                st.plotly_chart(fig_sep, width="stretch", theme=None)
+                st.plotly_chart(fig_sep, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         # Hàng 4: Quản lý vùng RM01-RM10 / TWFE Lag + DiD San sẻ đơn hàng
         c_rm, c_did = st.columns([1.05, 1.05])
@@ -2641,7 +2658,7 @@ def main() -> None:
                 )
                 rm_view = st.radio(
                     "Chế độ xem nhân sự & vùng:",
-                    ["Hiệu suất 10 Quản lý vùng (mã RM01-RM10)", "Mô hình độ trễ TWFE (cố định 2 chiều) Lag 0-3 tháng (H3)"],
+                    ["Hiệu suất 10 Quản lý vùng (mã RM01-RM10)", "Mô hình độ trễ TWFE (cố định 2 chiều) trễ 0-3 tháng (H3)"],
                     horizontal=True,
                     label_visibility="collapsed",
                     key="t2_rm_view",
@@ -2658,7 +2675,7 @@ def main() -> None:
                             textposition="outside",
                             cliponaxis=False,
                             customdata=df_rm[["Thành phố chính", "Số CH", "CH xấu đi rõ rệt", "Bayesian★ (gia quyền)"]],
-                            hovertemplate="<b>%{x}</b> (%{customdata[0]})<br>Số cửa hàng: %{customdata[1]} (Báo động: %{customdata[2]})<br>Biến động H1→H2: <b>%{y:+.3f}★</b><br>Bayesian★: %{customdata[3]:.3f}★<extra></extra>",
+                            hovertemplate="<b>%{x}</b> (%{customdata[0]})<br>Số cửa hàng: %{customdata[1]} (Báo động: %{customdata[2]})<br>Biến động nửa đầu→cuối 2025: <b>%{y:+.3f}★</b><br>Sao hiệu chỉnh: %{customdata[3]:.3f}★<extra></extra>",
                         ))
                         fig_rm.add_hline(
                             y=-0.25,
@@ -2670,14 +2687,14 @@ def main() -> None:
                         )
                         fig_rm.update_layout(yaxis=dict(range=[-1.32, 0.25], title="Biến động điểm sao nửa đầu → nửa cuối 2025"))
                         base_plotly_layout(fig_rm, height=370)
-                        st.plotly_chart(fig_rm, width="stretch", theme=None)
+                        st.plotly_chart(fig_rm, width="stretch", theme=None, config=PLOTLY_CONFIG)
                 else:
                     h3_lags = pd.DataFrame(data["res_05b"]["Q3_six_hypotheses"]["H3_staff_turnover_lag"]["twfe_aspect_lags_nospam"])
                     fig_h3 = make_subplots(specs=[[{"secondary_y": True}]])
                     fig_h3.add_trace(go.Bar(
                         x=[f"Trễ {l}T" for l in h3_lags["lag"]],
                         y=h3_lags["nv_neg_pp_beta_turnover"],
-                        name="Tăng % phàn nàn Thái độ NV (đ%, phải)",
+                        name="Tăng % phàn nàn Thái độ nhân viên (điểm %, phải)",
                         marker_color=WARM_PALETTE["gold"],
                         opacity=0.85,
                         text=h3_lags["nv_neg_pp_beta_turnover"].map(lambda v: f"{fmt_num(v, 1, signed=True)}đ%"),
@@ -2696,10 +2713,10 @@ def main() -> None:
                     ), secondary_y=False)
                     fig_h3.add_hline(y=0, line_dash="dash", line_color=WARM_PALETTE["brown"], secondary_y=False)
                     fig_h3.update_yaxes(title_text="Tác động nghỉ việc → Điểm sao", range=[-0.65, 0.50], secondary_y=False)
-                    fig_h3.update_yaxes(title_text="β Nghỉ việc → % Phàn nàn NV (điểm %)", range=[-10, 50], secondary_y=True)
+                    fig_h3.update_yaxes(title_text="Tác động nghỉ việc → % Phàn nàn nhân viên (điểm %)", range=[-10, 50], secondary_y=True)
                     fig_h3.update_layout(legend=H_LEGEND)
                     base_plotly_layout(fig_h3, height=370)
-                    st.plotly_chart(fig_h3, width="stretch", theme=None)
+                    st.plotly_chart(fig_h3, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         with c_did:
             with st.container(border=True, key="card_t2_did"):
@@ -2725,8 +2742,8 @@ def main() -> None:
                         pcts.append(p_eff); err_hi.append(hi - p_eff); err_lo.append(p_eff - lo)
                         cols_e.append(WARM_PALETTE["red"] if (t >= 0 and r["p_value"] < 0.05) else WARM_PALETTE["taupe"])
                 # Dựng biểu đồ DiD bằng SVG + CSS thuần (100% Spotlight đậm/mờ trên Streamlit Cloud)
-                W, H = 560, 355
-                ML, MR, MT, MB = 58, 18, 18, 66
+                W, H = 560, 368
+                ML, MR, MT, MB = 58, 18, 18, 78
                 PW, PH = W - ML - MR, H - MT - MB
                 y_min, y_max = -20.0, 12.0
 
@@ -2752,8 +2769,8 @@ def main() -> None:
                     cx, cy = _sx(t), _sy(p)
                     y_hi, y_lo = _sy(p + eh), _sy(p - el)
                     lbl_t = f"t{t:+d}" if t != 0 else "Mở mới (t=0)"
-                    tip_txt = f"Tháng {lbl_t}: {fmt_num(p, 2, signed=True)}%"
-                    tip_w = 136
+                    tip_txt = f"Mở mới (t=0): {fmt_num(p, 2, signed=True)}%" if t == 0 else f"Tháng t{t:+d}: {fmt_num(p, 2, signed=True)}%"
+                    tip_w = max(144, int(len(tip_txt) * 7.2 + 22))
                     tx = max(ML + 4, min(cx - tip_w / 2, W - MR - tip_w - 4))
                     ty = max(MT + 4, cy - 38)
                     err_part = ""
@@ -2969,7 +2986,7 @@ def main() -> None:
                 <div class="spam-alert">
                     {icon_sp} <b>CỜ CẢNH BÁO ĐÁNH GIÁ BẤT THƯỜNG Q7 TẠI CỬA HÀNG {sid}:</b> Phát hiện <b>{sp_info['spam_cnt']} đánh giá bất thường</b>
                     (<code>{sp_type_disp}</code>, {sp_info['distinct_hashes']} tài khoản trên Google Maps).
-                    Điểm Bayesian dịch chuyển từ <b>{fmt_num(sp_info.get('bayes_all', 0), 3)}★</b> (chưa lọc) →
+                    Sao hiệu chỉnh (Bayesian★) dịch chuyển từ <b>{fmt_num(sp_info.get('bayes_all', 0), 3)}★</b> (chưa lọc) →
                     <b>{fmt_num(sp_info.get('bayes_nospam', 0), 3)}★</b> (sau lọc sạch, <b>{fmt_num(sp_info.get('bayes_delta', 0), 3, signed=True)}★</b>;
                     thứ hạng #{sp_info.get('rank_all', '-')} → #{sp_info.get('rank_nospam', '-')}).
                 </div>
@@ -3012,19 +3029,19 @@ def main() -> None:
                     df_ac_s = df_ac.sort_values("Cửa hàng (%)", ascending=True)
                     fig_ac = go.Figure()
                     fig_ac.add_trace(go.Bar(
-                        y=df_ac_s["Khía cạnh"], x=df_ac_s["Cửa hàng (%)"], orientation="h",
+                        y=df_ac_s["Khía cạnh"].map(vi_aspect), x=df_ac_s["Cửa hàng (%)"], orientation="h",
                         name=f"Cửa hàng {sid}", marker_color=WARM_PALETTE["red"],
                         text=df_ac_s["Cửa hàng (%)"].map(lambda v: f"{fmt_num(v, 1)}%"), textposition="outside",
                         cliponaxis=False,
                     ))
                     fig_ac.add_trace(go.Bar(
-                        y=df_ac_s["Khía cạnh"], x=df_ac_s["TB Chuỗi (%)"], orientation="h",
+                        y=df_ac_s["Khía cạnh"].map(vi_aspect), x=df_ac_s["TB Chuỗi (%)"], orientation="h",
                         name="Trung bình toàn chuỗi", marker_color=WARM_PALETTE["sand"],
                     ))
                     max_ac_x = max(float(df_ac_s["Cửa hàng (%)"].max()), float(df_ac_s["TB Chuỗi (%)"].max()), 10.0)
                     fig_ac.update_layout(barmode="group", xaxis=dict(range=[0, max_ac_x * 1.18], title="% Đánh giá phàn nàn"), legend=H_LEGEND)
                     base_plotly_layout(fig_ac, height=360)
-                    st.plotly_chart(fig_ac, width="stretch", theme=None)
+                    st.plotly_chart(fig_ac, width="stretch", theme=None, config=PLOTLY_CONFIG)
                 else:
                     cats_r = df_ac["Khía cạnh"].tolist() + [df_ac["Khía cạnh"].iloc[0]]
                     st_r = df_ac["Cửa hàng (%)"].tolist() + [df_ac["Cửa hàng (%)"].iloc[0]]
@@ -3035,7 +3052,7 @@ def main() -> None:
                     fig_rad.update_layout(polar=dict(radialaxis=dict(visible=True)), legend=H_LEGEND)
                     base_plotly_layout(fig_rad, height=365)
                     fig_rad.update_layout(margin=dict(t=56, b=40))
-                    st.plotly_chart(fig_rad, width="stretch", theme=None)
+                    st.plotly_chart(fig_rad, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         with cd2:
             with st.container(border=True, key="card_t3_monthly"):
@@ -3061,7 +3078,7 @@ def main() -> None:
                 fig_m.update_yaxes(title_text="Tỷ lệ nghỉ việc (%)", range=[0, max(28.0, float(df_m["turnover_pct"].max() or 20) + 5)], secondary_y=True)
                 fig_m.update_layout(legend=H_LEGEND)
                 base_plotly_layout(fig_m, height=392)
-                st.plotly_chart(fig_m, width="stretch", theme=None)
+                st.plotly_chart(fig_m, width="stretch", theme=None, config=PLOTLY_CONFIG)
 
         # Bảng trích lọc đánh giá Tiêu cực / Hỗn hợp thực tế của cửa hàng
         with st.container(border=True, key="card_t3_reviews"):
@@ -3075,7 +3092,7 @@ def main() -> None:
             with cf1:
                 asp_filter_labels = st.multiselect(
                     "Lọc theo khía cạnh bị phàn nàn:",
-                    options=[ASPECT_SHORT_VI[a] for a in ASPECTS],
+                    options=[vi_aspect(ASPECT_SHORT_VI[a]) for a in ASPECTS],
                     default=[],
                     key="t3_review_aspect_filter",
                     placeholder="Tất cả khía cạnh...",
@@ -3087,7 +3104,7 @@ def main() -> None:
 
             neg_df = dd["negative_mixed_reviews"].copy()
             if asp_filter_labels:
-                short_to_col = {ASPECT_SHORT_VI[a]: a for a in ASPECTS}
+                short_to_col = {vi_aspect(ASPECT_SHORT_VI[a]): a for a in ASPECTS}
                 sel_cols = [short_to_col[lbl] for lbl in asp_filter_labels]
                 mask_a = pd.Series(False, index=neg_df.index)
                 for col in sel_cols:
@@ -3138,7 +3155,7 @@ def main() -> None:
                     <div class="arch-subcard">
                         <div class="arch-sub-title">1. Kho dữ liệu sạch cố định</div>
                         <div class="arch-sub-body">
-                            Chỉ đọc kho dữ liệu sạch cố định (chỉ đọc) và bộ kết quả đã kiểm định (8/8 đối soát tổng bằng 0, tuyệt đối không sửa dữ liệu gốc).
+                            Chỉ đọc từ kho dữ liệu sạch cố định và bộ kết quả đã kiểm định (8/8 đối soát tổng bằng 0, tuyệt đối không sửa dữ liệu gốc).
                         </div>
                     </div>
                     <div class="arch-subcard">
