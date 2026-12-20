@@ -1310,6 +1310,13 @@ def base_plotly_layout(fig: go.Figure, height: int = 385, title: str = "") -> go
             yanchor="top",
         )
     fig.update_layout(**layout_kwargs)
+    fig.update_traces(
+        hoverlabel=dict(
+            bgcolor="#FFFFFF",
+            bordercolor="#C9A25B",
+            font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif", size=12.5, color="#2B1E18"),
+        )
+    )
     fig.update_xaxes(automargin=True, gridcolor="#F2ECE6", zerolinecolor="#D8CEC4")
     fig.update_yaxes(automargin=True, gridcolor="#F2ECE6", zerolinecolor="#D8CEC4")
     return fig
@@ -1799,7 +1806,7 @@ def main() -> None:
                     ))
                     fig_q1.update_layout(barmode="group", yaxis=dict(range=[3.75, 4.55], title="Điểm sao (1-5)"), legend=H_LEGEND)
                     base_plotly_layout(fig_q1, height=370)
-                    st.plotly_chart(fig_q1, width="stretch")
+                    st.plotly_chart(fig_q1, width="stretch", theme=None)
                 elif len(df_brand) > 0:
                     bar_cols = [
                         WARM_PALETTE["red"] if b in ("Phúc Long", "KATINAT") else WARM_PALETTE["taupe"]
@@ -1818,7 +1825,7 @@ def main() -> None:
                     fig_br.add_vline(x=0, line_color=WARM_PALETTE["brown"], line_width=1.5)
                     fig_br.update_layout(xaxis=dict(range=[-0.50, 0.15], title="Chênh lệch Highlands − Đối thủ TB (sao)"))
                     base_plotly_layout(fig_br, height=370)
-                    st.plotly_chart(fig_br, width="stretch")
+                    st.plotly_chart(fig_br, width="stretch", theme=None)
                 else:
                     st.info("Không có dữ liệu đối thủ ghép cặp trong phạm vi lọc hiện tại.")
 
@@ -1998,7 +2005,7 @@ def main() -> None:
                     fig_ts.update_yaxes(title_text="% Đánh giá phàn nàn Giá (%)", range=[0, 22], secondary_y=True)
                     fig_ts.update_layout(legend=H_LEGEND)
                     base_plotly_layout(fig_ts, height=390)
-                    st.plotly_chart(fig_ts, width="stretch")
+                    st.plotly_chart(fig_ts, width="stretch", theme=None)
                 else:
                     fig_dr = go.Figure()
                     if df_ts["drink_neg_non_rm07"].notna().any():
@@ -2019,7 +2026,7 @@ def main() -> None:
                         fig_dr.add_vline(x="2025-03", line_dash="dash", line_color=WARM_PALETTE["brown"])
                     fig_dr.update_layout(yaxis=dict(title="% Đánh giá phàn nàn Đồ uống & Đồ ăn"), legend=H_LEGEND)
                     base_plotly_layout(fig_dr, height=380)
-                    st.plotly_chart(fig_dr, width="stretch")
+                    st.plotly_chart(fig_dr, width="stretch", theme=None)
 
         # Bảng chốt trạng thái 6/6 Nhận định H1-H6
         with st.container(border=True, key="card_t1_hyp"):
@@ -2094,7 +2101,7 @@ def main() -> None:
                 fig_par.update_yaxes(title_text="Tích lũy Pareto (%)", range=[0, 114], secondary_y=True)
                 fig_par.update_layout(legend=H_LEGEND)
                 base_plotly_layout(fig_par, height=385)
-                st.plotly_chart(fig_par, width="stretch")
+                st.plotly_chart(fig_par, width="stretch", theme=None)
 
         with c_t2:
             with st.container(border=True, key="card_t2_ols"):
@@ -2176,7 +2183,7 @@ def main() -> None:
                 ))
                 fig_hm.update_layout(yaxis=dict(autorange="reversed"))
                 base_plotly_layout(fig_hm, height=310)
-                st.plotly_chart(fig_hm, width="stretch")
+                st.plotly_chart(fig_hm, width="stretch", theme=None)
 
         # Hàng 3: Q5 Chỉ số Giá vs Đối thủ + Tách "Giá đắt" vs "Không đáng tiền"
         c_q5a, c_q5b = st.columns([1.2, 1.0])
@@ -2249,7 +2256,7 @@ def main() -> None:
                 )
                 fig_pi.update_layout(barmode="group", yaxis=dict(range=[65, 168], title="Chỉ số Giá (>100 = đắt hơn)"), legend=H_LEGEND)
                 base_plotly_layout(fig_pi, height=370)
-                st.plotly_chart(fig_pi, width="stretch")
+                st.plotly_chart(fig_pi, width="stretch", theme=None)
 
         with c_q5b:
             with st.container(border=True, key="card_t2_sep"):
@@ -2280,7 +2287,7 @@ def main() -> None:
                 ))
                 fig_sep.update_layout(xaxis=dict(range=[0, 96], title="% trong 6.982 lượt phàn nàn Giá"), yaxis=dict(autorange="reversed"))
                 base_plotly_layout(fig_sep, height=398)
-                st.plotly_chart(fig_sep, width="stretch")
+                st.plotly_chart(fig_sep, width="stretch", theme=None)
 
         # Hàng 4: Quản lý vùng RM01-RM10 / TWFE Lag + DiD San sẻ đơn hàng
         c_rm, c_did = st.columns([1.05, 1.05])
@@ -2325,7 +2332,7 @@ def main() -> None:
                         )
                         fig_rm.update_layout(yaxis=dict(range=[-1.32, 0.25], title="Biến động điểm sao H1 → H2/2025"))
                         base_plotly_layout(fig_rm, height=370)
-                        st.plotly_chart(fig_rm, width="stretch")
+                        st.plotly_chart(fig_rm, width="stretch", theme=None)
                 else:
                     h3_lags = pd.DataFrame(data["res_05b"]["Q3_six_hypotheses"]["H3_staff_turnover_lag"]["twfe_aspect_lags_nospam"])
                     fig_h3 = make_subplots(specs=[[{"secondary_y": True}]])
@@ -2354,7 +2361,7 @@ def main() -> None:
                     fig_h3.update_yaxes(title_text="β Nghỉ việc → % Phàn nàn NV (đ%)", range=[-10, 50], secondary_y=True)
                     fig_h3.update_layout(legend=H_LEGEND)
                     base_plotly_layout(fig_h3, height=370)
-                    st.plotly_chart(fig_h3, width="stretch")
+                    st.plotly_chart(fig_h3, width="stretch", theme=None)
 
         with c_did:
             with st.container(border=True, key="card_t2_did"):
@@ -2402,7 +2409,7 @@ def main() -> None:
                     ],
                 )
                 base_plotly_layout(fig_did, height=405)
-                st.plotly_chart(fig_did, width="stretch")
+                st.plotly_chart(fig_did, width="stretch", theme=None)
 
     # =========================================================================
     # TRANG 3 - VẬN HÀNH (TOP 3 KHẨN CẤP CHUẨN APPLE + KHOAN SÂU CỬA HÀNG)
@@ -2624,7 +2631,7 @@ def main() -> None:
                     max_ac_x = max(float(df_ac_s["Cửa hàng (%)"].max()), float(df_ac_s["TB Chuỗi (%)"].max()), 10.0)
                     fig_ac.update_layout(barmode="group", xaxis=dict(range=[0, max_ac_x * 1.18], title="% Đánh giá phàn nàn"), legend=H_LEGEND)
                     base_plotly_layout(fig_ac, height=360)
-                    st.plotly_chart(fig_ac, width="stretch")
+                    st.plotly_chart(fig_ac, width="stretch", theme=None)
                 else:
                     cats_r = df_ac["Khía cạnh"].tolist() + [df_ac["Khía cạnh"].iloc[0]]
                     st_r = df_ac["Cửa hàng (%)"].tolist() + [df_ac["Cửa hàng (%)"].iloc[0]]
@@ -2635,7 +2642,7 @@ def main() -> None:
                     fig_rad.update_layout(polar=dict(radialaxis=dict(visible=True)), legend=H_LEGEND)
                     base_plotly_layout(fig_rad, height=365)
                     fig_rad.update_layout(margin=dict(t=56, b=40))
-                    st.plotly_chart(fig_rad, width="stretch")
+                    st.plotly_chart(fig_rad, width="stretch", theme=None)
 
         with cd2:
             with st.container(border=True, key="card_t3_monthly"):
@@ -2661,7 +2668,7 @@ def main() -> None:
                 fig_m.update_yaxes(title_text="Tỷ lệ nghỉ việc (%)", range=[0, max(28.0, float(df_m["turnover_pct"].max() or 20) + 5)], secondary_y=True)
                 fig_m.update_layout(legend=H_LEGEND)
                 base_plotly_layout(fig_m, height=392)
-                st.plotly_chart(fig_m, width="stretch")
+                st.plotly_chart(fig_m, width="stretch", theme=None)
 
         # Bảng trích lọc đánh giá Tiêu cực / Hỗn hợp thực tế của cửa hàng
         with st.container(border=True, key="card_t3_reviews"):
