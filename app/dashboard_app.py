@@ -2812,7 +2812,7 @@ def main() -> None:
         with st.form(key="cx_agent_form", clear_on_submit=True):
             col_inp, col_btn = st.columns([4.6, 1.0], vertical_alignment="center")
             user_q = col_inp.text_input(
-                "Đặt câu hỏi tiếng Việt cho Trợ lý Ảo CX:",
+                "Đặt câu hỏi cho Trợ lý Ảo CX:",
                 value="",
                 placeholder="VD: So sánh HL017 và HL132, kiểm tra chồng lấn điểm bán H5, hỏi tổng doanh thu thực tế 2025...",
                 label_visibility="collapsed",
@@ -2847,7 +2847,7 @@ def main() -> None:
 
         # Hiển thị lịch sử hỏi-đáp kèm khung minh bạch Tool Calls & JSON gốc
         if not st.session_state["cx_chat_history"]:
-            st.info("👆 Hãy bấm một trong **6 nút Demo 1-chạm** ở trên (đặc biệt là nút Đỏ kiểm định câu hỏi ngoài phạm vi Mẫu 5%) hoặc gõ câu hỏi tiếng Việt bất kỳ.")
+            st.info("👆 Hãy bấm một trong **6 nút Demo 1-chạm** ở trên (đặc biệt là nút Đỏ kiểm định câu hỏi ngoài phạm vi Mẫu 5%) hoặc gõ câu hỏi bất kỳ.")
         else:
             for idx_h, item in enumerate(st.session_state["cx_chat_history"]):
                 with st.container(border=True, key=f"chat_card_{idx_h}"):
