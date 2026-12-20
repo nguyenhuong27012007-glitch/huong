@@ -408,76 +408,124 @@ CUSTOM_CSS = """
         stroke-width: 3px !important;
     }
 
-    /* Ma trận nhiệt HTML+CSS tương tác thuần (100% đổi màu nổi bật trên Streamlit Cloud) */
-    .hl-hm-wrap {
+    /* Ma trận nhiệt HTML+CSS giữ nguyên giao diện Heatmap cũ (ô vuông khít + nhãn nghiêng dưới đáy + thang màu phải) & đổi màu ô khi di chuột */
+    .hl-hm-outer {
+        display: flex;
+        align-items: flex-start;
+        gap: 1.1rem;
         width: 100%;
         overflow-x: auto;
-        padding: 0.35rem 0.1rem 0.25rem 0.1rem;
+        padding: 0.4rem 0.2rem 1.8rem 0.2rem;
+    }
+    .hl-hm-wrap {
+        flex: 1 1 auto;
+        min-width: 680px;
     }
     table.hl-hm-table {
         width: 100%;
-        border-collapse: separate;
-        border-spacing: 4px;
+        border-collapse: collapse;
+        border-spacing: 0;
         font-size: 0.80rem;
         table-layout: fixed;
     }
-    table.hl-hm-table th.hl-hm-col {
-        font-weight: 700;
-        color: #53382C;
-        text-align: center;
-        padding: 0.42rem 0.22rem;
-        font-size: 0.74rem;
-        line-height: 1.25;
-        vertical-align: bottom;
-        border: none;
-    }
     table.hl-hm-table th.hl-hm-row {
         text-align: right;
-        font-weight: 700;
+        font-weight: 600;
         color: #3B241A;
-        padding: 0.45rem 0.65rem 0.45rem 0.2rem;
+        padding: 0.48rem 0.65rem 0.48rem 0.2rem;
         white-space: nowrap;
-        width: 210px;
-        font-size: 0.78rem;
+        width: 215px;
+        font-size: 0.79rem;
         border: none;
     }
     table.hl-hm-table td.hl-hm-td {
         position: relative;
         text-align: center;
-        padding: 0.62rem 0.2rem;
-        border-radius: 10px;
-        font-weight: 700;
+        padding: 0.62rem 0.15rem;
+        border-radius: 0;
+        font-weight: 600;
         cursor: pointer;
-        transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-        border: 1px solid rgba(226, 215, 205, 0.45);
+        transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+        border: none;
     }
     table.hl-hm-table:hover td.hl-hm-td {
-        opacity: 0.40;
+        opacity: 0.45;
     }
     table.hl-hm-table td.hl-hm-td:hover {
         opacity: 1 !important;
         background-color: #B22830 !important;
         color: #FFFFFF !important;
-        box-shadow: inset 0 0 0 2.5px #E5A93B, 0 6px 14px -3px rgba(178, 40, 48, 0.42) !important;
+        font-weight: 800;
+        box-shadow: inset 0 0 0 2px #E5A93B !important;
         z-index: 20;
     }
     table.hl-hm-table td.hl-hm-td:hover::after {
         content: attr(data-tip);
         position: absolute;
         left: 50%;
-        bottom: calc(100% + 7px);
+        bottom: calc(100% + 6px);
         transform: translateX(-50%);
         background: #FFFFFF;
         color: #2B1E18;
         border: 1.5px solid #C9A25B;
-        border-radius: 9px;
-        padding: 0.36rem 0.62rem;
+        border-radius: 8px;
+        padding: 0.34rem 0.60rem;
         font-size: 0.75rem;
         font-weight: 700;
         white-space: nowrap;
         box-shadow: 0 8px 20px rgba(83, 56, 44, 0.18);
         pointer-events: none;
         z-index: 30;
+    }
+    table.hl-hm-table tfoot th.hl-hm-col-bot {
+        position: relative;
+        height: 64px;
+        padding: 0;
+        border: none;
+        vertical-align: top;
+    }
+    table.hl-hm-table tfoot th.hl-hm-col-bot span {
+        display: inline-block;
+        transform: rotate(32deg);
+        transform-origin: left top;
+        white-space: nowrap;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #4B3D36;
+        margin-top: 8px;
+        margin-left: 38%;
+    }
+    .hl-hm-cbar {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding-top: 0.15rem;
+        font-size: 0.74rem;
+        color: #4B3D36;
+    }
+    .hl-hm-cbar-title {
+        font-weight: 700;
+        margin-bottom: 0.32rem;
+        color: #2B1E18;
+    }
+    .hl-hm-cbar-body {
+        display: flex;
+        align-items: stretch;
+        gap: 6px;
+    }
+    .hl-hm-cbar-grad {
+        width: 18px;
+        height: 176px;
+        border: 1px solid #53382C;
+        background: linear-gradient(180deg, #B22830 0%, #D96666 40%, #FCD5CE 75%, #FFF9F5 100%);
+    }
+    .hl-hm-cbar-ticks {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        color: #4B3D36;
     }
 
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
@@ -2398,8 +2446,8 @@ def main() -> None:
                     fg = "#FFFFFF" if ratio >= 0.55 else "#2B1E18"
                     return f"rgb({r},{g},{b})", fg
 
-                th_html = '<th class="hl-hm-row"></th>' + "".join(
-                    f'<th class="hl-hm-col">{lbl}</th>' for lbl in hm_labels
+                tfoot_html = '<th class="hl-hm-row"></th>' + "".join(
+                    f'<th class="hl-hm-col-bot"><span>{lbl}</span></th>' for lbl in hm_labels
                 )
                 rows_html = []
                 for r_idx, idx in enumerate(df_hm.index):
@@ -2415,10 +2463,20 @@ def main() -> None:
                         )
                     rows_html.append(f'<tr><th class="hl-hm-row">{row_lbl}</th>{"".join(tds)}</tr>')
 
+                cbar_html = (
+                    '<div class="hl-hm-cbar">'
+                    '<div class="hl-hm-cbar-title">% Phàn nàn</div>'
+                    '<div class="hl-hm-cbar-body">'
+                    '<div class="hl-hm-cbar-grad"></div>'
+                    '<div class="hl-hm-cbar-ticks"><span>30</span><span>20</span><span>10</span><span>0</span></div>'
+                    '</div></div>'
+                )
                 st.markdown(
+                    f'<div class="hl-hm-outer">'
                     f'<div class="hl-hm-wrap"><table class="hl-hm-table">'
-                    f'<thead><tr>{th_html}</tr></thead>'
-                    f'<tbody>{"".join(rows_html)}</tbody></table></div>',
+                    f'<tbody>{"".join(rows_html)}</tbody>'
+                    f'<tfoot><tr>{tfoot_html}</tr></tfoot></table></div>'
+                    f'{cbar_html}</div>',
                     unsafe_allow_html=True,
                 )
 
