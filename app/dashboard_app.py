@@ -892,18 +892,18 @@ CUSTOM_CSS = """
        CHỈ nhấc thẳng translateY(-4px) - TUYỆT ĐỐI 0 rotateX/rotateY!
        ========================================================================= */
     [class*="st-key-card_"] {
-        background: var(--glass-bg-strong) !important;
-        backdrop-filter: blur(18px) saturate(160%);
-        -webkit-backdrop-filter: blur(18px) saturate(160%);
+        background: rgba(255, 255, 255, 0.96) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
         border: 1px solid rgba(255, 255, 255, 0.95) !important;
         border-radius: 20px !important;
         padding: 1.0rem 1.15rem 0.72rem 1.15rem !important;
         box-shadow: var(--shadow-3d) !important;
-        transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring), border-color 0.24s ease !important;
+        transition: box-shadow 0.28s var(--spring), border-color 0.24s ease !important;
         margin-bottom: 0.85rem !important;
     }
     [class*="st-key-card_"]:hover {
-        transform: translateY(-4px);
+        transform: none !important;
         box-shadow: var(--shadow-3d-hover) !important;
         border-color: rgba(201, 162, 91, 0.48) !important;
     }
@@ -918,15 +918,15 @@ CUSTOM_CSS = """
     }
     /* Khi biểu đồ/bảng đứng độc lập ngoài card_*: vẫn có khung kính nổi & chỉ nhấc thẳng */
     [data-testid="stPlotlyChart"], [data-testid="stDataFrame"] {
-        background: var(--glass-bg-strong);
+        background: rgba(255, 255, 255, 0.96);
         border: 1px solid rgba(255, 255, 255, 0.94);
         border-radius: 20px;
         padding: 10px 12px 6px 12px;
         box-shadow: var(--shadow-3d);
-        transition: transform 0.28s var(--spring), box-shadow 0.28s var(--spring);
+        transition: box-shadow 0.28s var(--spring);
     }
     [data-testid="stPlotlyChart"]:hover, [data-testid="stDataFrame"]:hover {
-        transform: translateY(-4px);
+        transform: none !important;
         box-shadow: var(--shadow-3d-hover);
     }
 
