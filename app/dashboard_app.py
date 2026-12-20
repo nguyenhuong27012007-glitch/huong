@@ -1306,6 +1306,7 @@ def base_plotly_layout(fig: go.Figure, height: int = 385, title: str = "") -> go
         hoverlabel=dict(
             bgcolor="#FFFFFF",
             bordercolor="#C9A25B",
+            namelength=-1,
             font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif", size=12.5, color="#2B1E18"),
         ),
     )
@@ -1324,6 +1325,7 @@ def base_plotly_layout(fig: go.Figure, height: int = 385, title: str = "") -> go
         hoverlabel=dict(
             bgcolor="#FFFFFF",
             bordercolor="#C9A25B",
+            namelength=-1,
             font=dict(family="-apple-system, BlinkMacSystemFont, Segoe UI, Arial, sans-serif", size=12.5, color="#2B1E18"),
         )
     )
