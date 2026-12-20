@@ -528,6 +528,49 @@ CUSTOM_CSS = """
         color: #4B3D36;
     }
 
+    /* Biểu đồ DiD SVG+CSS thuần: di chuột vào mốc nào thì điểm & thanh sai số mốc đó đậm nổi bật, 12 mốc còn lại mờ đi */
+    .hl-did-wrap {
+        width: 100%;
+        padding: 0.2rem 0.1rem 0.1rem 0.1rem;
+    }
+    svg.hl-did-svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        overflow: visible;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+    svg.hl-did-svg .hl-did-pt {
+        cursor: pointer;
+        transition: opacity 0.16s ease;
+    }
+    svg.hl-did-svg .hl-did-pt .hl-did-tip {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.14s ease;
+    }
+    svg.hl-did-svg:has(.hl-did-pt:hover) .hl-did-pt {
+        opacity: 0.22;
+    }
+    svg.hl-did-svg:has(.hl-did-pt:hover) .hl-did-line {
+        opacity: 0.28;
+    }
+    svg.hl-did-svg .hl-did-pt:hover {
+        opacity: 1 !important;
+    }
+    svg.hl-did-svg .hl-did-pt:hover .hl-did-dot {
+        fill: #B22830 !important;
+        stroke: #E5A93B !important;
+        stroke-width: 2.8px !important;
+    }
+    svg.hl-did-svg .hl-did-pt:hover .hl-did-err {
+        stroke: #B22830 !important;
+        stroke-width: 2.5px !important;
+    }
+    svg.hl-did-svg .hl-did-pt:hover .hl-did-tip {
+        opacity: 1 !important;
+    }
+
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
     [data-testid="stSidebar"] [data-testid="stCheckbox"] label > div:first-of-type,
     [data-testid="stSidebar"] label[data-baseweb="checkbox"] > div:first-child {
@@ -2681,30 +2724,85 @@ def main() -> None:
                         lo = (np.exp(b - 1.96 * se) - 1) * 100
                         pcts.append(p_eff); err_hi.append(hi - p_eff); err_lo.append(p_eff - lo)
                         cols_e.append(WARM_PALETTE["red"] if (t >= 0 and r["p_value"] < 0.05) else WARM_PALETTE["taupe"])
-                fig_did = go.Figure()
-                fig_did.add_vrect(x0=-6.5, x1=-0.5, fillcolor=BRAND_COLORS["green_soft"], opacity=0.42, line_width=0)
-                fig_did.add_vrect(x0=-0.5, x1=6.5, fillcolor=BRAND_COLORS["red_soft"], opacity=0.42, line_width=0)
-                fig_did.add_hline(y=0, line_color=WARM_PALETTE["brown"], line_width=1.2)
-                fig_did.add_vline(x=-0.5, line_dash="dash", line_color=WARM_PALETTE["red"], line_width=1.6)
-                fig_did.add_trace(go.Scatter(
-                    x=t_list, y=pcts, mode="lines+markers",
-                    line=dict(color=WARM_PALETTE["brown"], width=2.2),
-                    marker=dict(color=cols_e, size=10, line=dict(color="#FFFFFF", width=1.6)),
-                    error_y=dict(type="data", symmetric=False, array=err_hi, arrayminus=err_lo, color=WARM_PALETTE["red"]),
-                    hovertemplate="Tháng t%{x:+d}: <b>%{y:+.2f}%</b><extra></extra>",
-                    name="DiD %Δ Đơn hoàn thành",
-                ))
-                fig_did.update_layout(
-                    xaxis=dict(tickmode="array", tickvals=t_list, ticktext=[f"t{t:+d}" if t != 0 else "Mở mới (t=0)" for t in t_list], title="Tháng tương đối so với khai trương cửa hàng mới (≤500m)"),
-                    yaxis=dict(range=[-20, 12], title="% Thay đổi lượng đơn so với nhóm đối chứng"),
-                    showlegend=False,
-                    annotations=[
-                        dict(x=-3.5, y=9.5, text="Xu hướng song song hợp lệ<br>F=1,12 (p=0,3525)", showarrow=False, bgcolor="#FFFFFF", bordercolor=WARM_PALETTE["green"], font=dict(size=10.5, color=WARM_PALETTE["green"])),
-                        dict(x=3.2, y=9.5, text="<b>DiD ≤500m: −8,09% (p=0,0017)</b><br>Độ nhạy ≤800m: −5,08% (p=0,0102)", showarrow=False, bgcolor="#FFFFFF", bordercolor=WARM_PALETTE["red"], font=dict(size=10.5, color=WARM_PALETTE["red"])),
-                    ],
+                # Dựng biểu đồ DiD bằng SVG + CSS thuần (100% Spotlight đậm/mờ trên Streamlit Cloud)
+                W, H = 560, 355
+                ML, MR, MT, MB = 58, 18, 18, 66
+                PW, PH = W - ML - MR, H - MT - MB
+                y_min, y_max = -20.0, 12.0
+
+                def _sx(t_val: float) -> float:
+                    return ML + ((t_val - (-6.5)) / 13.0) * PW
+
+                def _sy(y_val: float) -> float:
+                    return MT + ((y_max - y_val) / (y_max - y_min)) * PH
+
+                x_split = _sx(-0.5)
+                y_zero = _sy(0.0)
+
+                grid_svg = []
+                for yv in [-20, -15, -10, -5, 0, 5, 10]:
+                    yy = _sy(yv)
+                    grid_svg.append(f'<line x1="{ML}" y1="{yy:.1f}" x2="{W-MR}" y2="{yy:.1f}" stroke="#EFE8E1" stroke-width="1"/>')
+                    grid_svg.append(f'<text x="{ML-8}" y="{yy+4:.1f}" text-anchor="end" font-size="11" fill="#5C4B42">{yv}</text>')
+
+                poly_pts = " ".join(f"{_sx(t):.1f},{_sy(p):.1f}" for t, p in zip(t_list, pcts))
+                col_w = PW / 13.0
+                pts_svg = []
+                for t, p, eh, el, col in zip(t_list, pcts, err_hi, err_lo, cols_e):
+                    cx, cy = _sx(t), _sy(p)
+                    y_hi, y_lo = _sy(p + eh), _sy(p - el)
+                    lbl_t = f"t{t:+d}" if t != 0 else "Mở mới (t=0)"
+                    tip_txt = f"Tháng {lbl_t}: {fmt_num(p, 2, signed=True)}%"
+                    tip_w = 136
+                    tx = max(ML + 4, min(cx - tip_w / 2, W - MR - tip_w - 4))
+                    ty = max(MT + 4, cy - 38)
+                    err_part = ""
+                    if eh > 0 or el > 0:
+                        err_part = (
+                            f'<line class="hl-did-err" x1="{cx:.1f}" y1="{y_hi:.1f}" x2="{cx:.1f}" y2="{y_lo:.1f}" stroke="{WARM_PALETTE["red"]}" stroke-width="1.6"/>'
+                            f'<line class="hl-did-err" x1="{cx-4:.1f}" y1="{y_hi:.1f}" x2="{cx+4:.1f}" y2="{y_hi:.1f}" stroke="{WARM_PALETTE["red"]}" stroke-width="1.6"/>'
+                            f'<line class="hl-did-err" x1="{cx-4:.1f}" y1="{y_lo:.1f}" x2="{cx+4:.1f}" y2="{y_lo:.1f}" stroke="{WARM_PALETTE["red"]}" stroke-width="1.6"/>'
+                        )
+                    pts_svg.append(
+                        f'<g class="hl-did-pt">'
+                        f'<rect x="{cx - col_w/2:.1f}" y="{MT}" width="{col_w:.1f}" height="{PH}" fill="transparent"/>'
+                        f'{err_part}'
+                        f'<circle class="hl-did-dot" cx="{cx:.1f}" cy="{cy:.1f}" r="5.2" fill="{col}" stroke="#FFFFFF" stroke-width="1.5"/>'
+                        f'<g class="hl-did-tip">'
+                        f'<rect x="{tx:.1f}" y="{ty:.1f}" width="{tip_w}" height="26" rx="6" fill="#FFFFFF" stroke="#C9A25B" stroke-width="1.4"/>'
+                        f'<text x="{tx + tip_w/2:.1f}" y="{ty + 17:.1f}" text-anchor="middle" font-size="11.2" font-weight="700" fill="#2B1E18">{tip_txt}</text>'
+                        f'</g></g>'
+                    )
+
+                xticks_svg = []
+                for t in t_list:
+                    cx = _sx(t)
+                    lbl_t = f"t{t:+d}" if t != 0 else "Mở mới (t=0)"
+                    xticks_svg.append(
+                        f'<text x="{cx:.1f}" y="{MT+PH+14:.1f}" transform="rotate(32 {cx:.1f} {MT+PH+14:.1f})" text-anchor="start" font-size="10.5" fill="#4B3D36">{lbl_t}</text>'
+                    )
+
+                did_svg = (
+                    f'<div class="hl-did-wrap"><svg class="hl-did-svg" viewBox="0 0 {W} {H}">'
+                    f'<rect x="{ML}" y="{MT}" width="{x_split-ML:.1f}" height="{PH}" fill="{BRAND_COLORS["green_soft"]}" opacity="0.48"/>'
+                    f'<rect x="{x_split:.1f}" y="{MT}" width="{W-MR-x_split:.1f}" height="{PH}" fill="{BRAND_COLORS["red_soft"]}" opacity="0.48"/>'
+                    f'{"".join(grid_svg)}'
+                    f'<line x1="{ML}" y1="{y_zero:.1f}" x2="{W-MR}" y2="{y_zero:.1f}" stroke="{WARM_PALETTE["brown"]}" stroke-width="1.3"/>'
+                    f'<line x1="{x_split:.1f}" y1="{MT}" x2="{x_split:.1f}" y2="{MT+PH}" stroke="{WARM_PALETTE["red"]}" stroke-width="1.6" stroke-dasharray="6,5"/>'
+                    f'<polyline class="hl-did-line" points="{poly_pts}" fill="none" stroke="{WARM_PALETTE["brown"]}" stroke-width="2.1"/>'
+                    f'<rect x="{ML+14}" y="{MT+10}" width="176" height="34" rx="4" fill="#FFFFFF" stroke="{WARM_PALETTE["green"]}" stroke-width="1.1"/>'
+                    f'<text x="{ML+102}" y="{MT+24}" text-anchor="middle" font-size="10.2" fill="{WARM_PALETTE["green"]}">Xu hướng song song hợp lệ</text>'
+                    f'<text x="{ML+102}" y="{MT+38}" text-anchor="middle" font-size="10.2" fill="{WARM_PALETTE["green"]}">F=1,12 (p=0,3525)</text>'
+                    f'<rect x="{x_split+16:.1f}" y="{MT+10}" width="206" height="34" rx="4" fill="#FFFFFF" stroke="{WARM_PALETTE["red"]}" stroke-width="1.1"/>'
+                    f'<text x="{x_split+119:.1f}" y="{MT+24}" text-anchor="middle" font-size="10.2" font-weight="700" fill="{WARM_PALETTE["red"]}">DiD ≤500m: −8,09% (p=0,0017)</text>'
+                    f'<text x="{x_split+119:.1f}" y="{MT+38}" text-anchor="middle" font-size="10.2" fill="{WARM_PALETTE["red"]}">Độ nhạy ≤800m: −5,08% (p=0,0102)</text>'
+                    f'{"".join(pts_svg)}'
+                    f'{"".join(xticks_svg)}'
+                    f'<text x="{ML + PW/2:.1f}" y="{H-6}" text-anchor="middle" font-size="11.5" fill="#4B3D36">Tháng tương đối so với khai trương cửa hàng mới (≤500m)</text>'
+                    f'<text x="16" y="{MT + PH/2:.1f}" transform="rotate(-90 16 {MT + PH/2:.1f})" text-anchor="middle" font-size="11.5" fill="#4B3D36">% Thay đổi lượng đơn so với nhóm đối chứng</text>'
+                    f'</svg></div>'
                 )
-                base_plotly_layout(fig_did, height=405)
-                st.plotly_chart(fig_did, width="stretch", theme=None)
+                st.markdown(did_svg, unsafe_allow_html=True)
 
     # =========================================================================
     # TRANG 3 - VẬN HÀNH (TOP 3 KHẨN CẤP CHUẨN APPLE + KHOAN SÂU CỬA HÀNG)
