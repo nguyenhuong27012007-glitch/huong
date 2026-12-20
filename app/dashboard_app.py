@@ -2686,13 +2686,6 @@ def main() -> None:
                 fig_did.add_vrect(x0=-0.5, x1=6.5, fillcolor=BRAND_COLORS["red_soft"], opacity=0.42, line_width=0)
                 fig_did.add_hline(y=0, line_color=WARM_PALETTE["brown"], line_width=1.2)
                 fig_did.add_vline(x=-0.5, line_dash="dash", line_color=WARM_PALETTE["red"], line_width=1.6)
-                fig_did.add_trace(go.Bar(
-                    x=t_list,
-                    y=pcts,
-                    marker=dict(color=cols_e, opacity=0.22, line=dict(width=0)),
-                    hoverinfo="skip",
-                    showlegend=False,
-                ))
                 fig_did.add_trace(go.Scatter(
                     x=t_list, y=pcts, mode="lines+markers",
                     line=dict(color=WARM_PALETTE["brown"], width=2.2),
