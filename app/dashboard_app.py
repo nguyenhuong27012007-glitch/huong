@@ -402,9 +402,10 @@ CUSTOM_CSS = """
     }
     .js-plotly-plot.hl-has-hover .scatterlayer .pts path.point.hl-pt-active {
         opacity: 1 !important;
-        filter: brightness(1.22) saturate(1.30) drop-shadow(0 2px 8px rgba(178, 40, 48, 0.55));
+        fill: #B22830 !important;
+        filter: brightness(1.18) saturate(1.30) drop-shadow(0 2px 8px rgba(178, 40, 48, 0.60));
         stroke: #E5A93B !important;
-        stroke-width: 2.4px !important;
+        stroke-width: 3px !important;
     }
 
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
@@ -1261,6 +1262,8 @@ def inject_liquid_glass_3d_js() -> None:
             chart.classList.remove('hl-has-hover');
             var act = chart.querySelectorAll('.hl-pt-active');
             for (var k = 0; k < act.length; k++) act[k].classList.remove('hl-pt-active');
+            var hms = chart.querySelectorAll('.hl-hm-cell');
+            for (var m = 0; m < hms.length; m++) hms[m].remove();
           }
           chart.on('plotly_hover', function(ev) {
             clearActive();
@@ -1270,9 +1273,32 @@ def inject_liquid_glass_3d_js() -> None:
             var scTraces = chart.querySelectorAll('.scatterlayer .trace');
             for (var j = 0; j < ev.points.length; j++) {
               var pt = ev.points[j];
+              var tType = (pt.data && pt.data.type) ? pt.data.type : 'scatter';
+              if (tType === 'heatmap' && pt.xaxis && pt.yaxis) {
+                var plotG = chart.querySelector('.plot');
+                if (plotG && typeof pt.xaxis.c2p === 'function' && typeof pt.yaxis.c2p === 'function') {
+                  var nx = (pt.data.x && pt.data.x.length) ? pt.data.x.length : 1;
+                  var ny = (pt.data.y && pt.data.y.length) ? pt.data.y.length : 1;
+                  var cw = pt.xaxis._length / nx;
+                  var ch = pt.yaxis._length / ny;
+                  var cx = pt.xaxis.c2p(pt.x);
+                  var cy = pt.yaxis.c2p(pt.y);
+                  var rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                  rect.setAttribute('class', 'hl-hm-cell');
+                  rect.setAttribute('x', (cx - cw / 2).toFixed(1));
+                  rect.setAttribute('y', (cy - ch / 2).toFixed(1));
+                  rect.setAttribute('width', cw.toFixed(1));
+                  rect.setAttribute('height', ch.toFixed(1));
+                  rect.setAttribute('fill', 'rgba(229, 169, 59, 0.26)');
+                  rect.setAttribute('stroke', '#B22830');
+                  rect.setAttribute('stroke-width', '2.5');
+                  rect.setAttribute('pointer-events', 'none');
+                  plotG.appendChild(rect);
+                }
+                continue;
+              }
               var idx = (typeof pt.pointNumber === 'number') ? pt.pointNumber : pt.pointIndex;
               if (typeof idx !== 'number') continue;
-              var tType = pt.data && pt.data.type ? pt.data.type : '';
               if (tType === 'bar') {
                 var bIdx = 0;
                 for (var c = 0; c < pt.curveNumber; c++) {
@@ -1285,7 +1311,7 @@ def inject_liquid_glass_3d_js() -> None:
               } else if (tType === 'scatter' || tType === 'scattergl') {
                 var sIdx = 0;
                 for (var c2 = 0; c2 < pt.curveNumber; c2++) {
-                  var ct = chart.data && chart.data[c2] ? chart.data[c2].type : '';
+                  var ct = (chart.data && chart.data[c2] && chart.data[c2].type) ? chart.data[c2].type : 'scatter';
                   if (ct === 'scatter' || ct === 'scattergl') sIdx++;
                 }
                 if (scTraces[sIdx]) {
