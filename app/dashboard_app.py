@@ -1291,7 +1291,7 @@ def base_plotly_layout(fig: go.Figure, height: int = 385, title: str = "") -> go
     has_hbar = any(getattr(tr, "orientation", None) == "h" for tr in fig.data)
     if has_hbar:
         default_hovermode = "y unified"
-    elif trace_types & {"heatmap", "scatterpolar", "pie"}:
+    elif trace_types & {"scatterpolar", "pie"}:
         default_hovermode = "closest"
     else:
         default_hovermode = "x unified"
