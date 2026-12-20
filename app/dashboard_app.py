@@ -1275,25 +1275,29 @@ def inject_liquid_glass_3d_js() -> None:
               var pt = ev.points[j];
               var tType = (pt.data && pt.data.type) ? pt.data.type : 'scatter';
               if (tType === 'heatmap' && pt.xaxis && pt.yaxis) {
-                var plotG = chart.querySelector('.plot');
-                if (plotG && typeof pt.xaxis.c2p === 'function' && typeof pt.yaxis.c2p === 'function') {
+                var plotG = chart.querySelector('.subplot.xy .plot') || chart.querySelector('.plot');
+                var xFn = (typeof pt.xaxis.d2p === 'function') ? pt.xaxis.d2p.bind(pt.xaxis) : pt.xaxis.c2p.bind(pt.xaxis);
+                var yFn = (typeof pt.yaxis.d2p === 'function') ? pt.yaxis.d2p.bind(pt.yaxis) : pt.yaxis.c2p.bind(pt.yaxis);
+                if (plotG) {
                   var nx = (pt.data.x && pt.data.x.length) ? pt.data.x.length : 1;
                   var ny = (pt.data.y && pt.data.y.length) ? pt.data.y.length : 1;
                   var cw = pt.xaxis._length / nx;
                   var ch = pt.yaxis._length / ny;
-                  var cx = pt.xaxis.c2p(pt.x);
-                  var cy = pt.yaxis.c2p(pt.y);
-                  var rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                  rect.setAttribute('class', 'hl-hm-cell');
-                  rect.setAttribute('x', (cx - cw / 2).toFixed(1));
-                  rect.setAttribute('y', (cy - ch / 2).toFixed(1));
-                  rect.setAttribute('width', cw.toFixed(1));
-                  rect.setAttribute('height', ch.toFixed(1));
-                  rect.setAttribute('fill', 'rgba(229, 169, 59, 0.26)');
-                  rect.setAttribute('stroke', '#B22830');
-                  rect.setAttribute('stroke-width', '2.5');
-                  rect.setAttribute('pointer-events', 'none');
-                  plotG.appendChild(rect);
+                  var cx = xFn(pt.x);
+                  var cy = yFn(pt.y);
+                  if (!isNaN(cx) && !isNaN(cy)) {
+                    var rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    rect.setAttribute('class', 'hl-hm-cell');
+                    rect.setAttribute('x', (cx - cw / 2).toFixed(1));
+                    rect.setAttribute('y', (cy - ch / 2).toFixed(1));
+                    rect.setAttribute('width', cw.toFixed(1));
+                    rect.setAttribute('height', ch.toFixed(1));
+                    rect.setAttribute('fill', 'rgba(229, 169, 59, 0.28)');
+                    rect.setAttribute('stroke', '#B22830');
+                    rect.setAttribute('stroke-width', '2.6');
+                    rect.setAttribute('pointer-events', 'none');
+                    plotG.appendChild(rect);
+                  }
                 }
                 continue;
               }
@@ -1362,6 +1366,7 @@ def inject_liquid_glass_3d_js() -> None:
 
     bindAll();
     if (!window.parent.__hlLiquidGlassObserver) {
+      window.parent.setInterval(bindAll, 900);
       var rafId = null;
       var obs = new MutationObserver(function() {
         if (rafId) return;
