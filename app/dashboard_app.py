@@ -1274,29 +1274,34 @@ def inject_liquid_glass_3d_js() -> None:
             for (var j = 0; j < ev.points.length; j++) {
               var pt = ev.points[j];
               var tType = (pt.data && pt.data.type) ? pt.data.type : 'scatter';
-              if (tType === 'heatmap' && pt.xaxis && pt.yaxis) {
-                var plotG = chart.querySelector('.subplot.xy .plot') || chart.querySelector('.plot');
-                var xFn = (typeof pt.xaxis.d2p === 'function') ? pt.xaxis.d2p.bind(pt.xaxis) : pt.xaxis.c2p.bind(pt.xaxis);
-                var yFn = (typeof pt.yaxis.d2p === 'function') ? pt.yaxis.d2p.bind(pt.yaxis) : pt.yaxis.c2p.bind(pt.yaxis);
-                if (plotG) {
+              if (tType === 'heatmap') {
+                var hmG = chart.querySelector('.maplayer .hm');
+                var hmImg = hmG ? hmG.querySelector('image') : null;
+                var pi = pt.pointIndex;
+                if (hmG && hmImg && Array.isArray(pi) && pi.length === 2) {
+                  var row = pi[0], col = pi[1];
                   var nx = (pt.data.x && pt.data.x.length) ? pt.data.x.length : 1;
                   var ny = (pt.data.y && pt.data.y.length) ? pt.data.y.length : 1;
-                  var cw = pt.xaxis._length / nx;
-                  var ch = pt.yaxis._length / ny;
-                  var cx = xFn(pt.x);
-                  var cy = yFn(pt.y);
-                  if (!isNaN(cx) && !isNaN(cy)) {
+                  var ix = parseFloat(hmImg.getAttribute('x') || '0');
+                  var iy = parseFloat(hmImg.getAttribute('y') || '0');
+                  var iw = parseFloat(hmImg.getAttribute('width') || '0');
+                  var ih = parseFloat(hmImg.getAttribute('height') || '0');
+                  if (iw > 0 && ih > 0) {
+                    var cw = iw / nx;
+                    var ch = ih / ny;
+                    var yRev = pt.yaxis && pt.yaxis.range && (pt.yaxis.range[0] > pt.yaxis.range[1]);
+                    var rTop = yRev ? row : (ny - 1 - row);
                     var rect = doc.createElementNS('http://www.w3.org/2000/svg', 'rect');
                     rect.setAttribute('class', 'hl-hm-cell');
-                    rect.setAttribute('x', (cx - cw / 2).toFixed(1));
-                    rect.setAttribute('y', (cy - ch / 2).toFixed(1));
+                    rect.setAttribute('x', (ix + col * cw).toFixed(1));
+                    rect.setAttribute('y', (iy + rTop * ch).toFixed(1));
                     rect.setAttribute('width', cw.toFixed(1));
                     rect.setAttribute('height', ch.toFixed(1));
-                    rect.setAttribute('fill', 'rgba(229, 169, 59, 0.28)');
+                    rect.setAttribute('fill', 'rgba(229, 169, 59, 0.30)');
                     rect.setAttribute('stroke', '#B22830');
-                    rect.setAttribute('stroke-width', '2.6');
+                    rect.setAttribute('stroke-width', '2.8');
                     rect.setAttribute('pointer-events', 'none');
-                    plotG.appendChild(rect);
+                    hmG.appendChild(rect);
                   }
                 }
                 continue;
