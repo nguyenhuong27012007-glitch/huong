@@ -408,6 +408,78 @@ CUSTOM_CSS = """
         stroke-width: 3px !important;
     }
 
+    /* Ma trận nhiệt HTML+CSS tương tác thuần (100% đổi màu nổi bật trên Streamlit Cloud) */
+    .hl-hm-wrap {
+        width: 100%;
+        overflow-x: auto;
+        padding: 0.35rem 0.1rem 0.25rem 0.1rem;
+    }
+    table.hl-hm-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 4px;
+        font-size: 0.80rem;
+        table-layout: fixed;
+    }
+    table.hl-hm-table th.hl-hm-col {
+        font-weight: 700;
+        color: #53382C;
+        text-align: center;
+        padding: 0.42rem 0.22rem;
+        font-size: 0.74rem;
+        line-height: 1.25;
+        vertical-align: bottom;
+        border: none;
+    }
+    table.hl-hm-table th.hl-hm-row {
+        text-align: right;
+        font-weight: 700;
+        color: #3B241A;
+        padding: 0.45rem 0.65rem 0.45rem 0.2rem;
+        white-space: nowrap;
+        width: 210px;
+        font-size: 0.78rem;
+        border: none;
+    }
+    table.hl-hm-table td.hl-hm-td {
+        position: relative;
+        text-align: center;
+        padding: 0.62rem 0.2rem;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+        border: 1px solid rgba(226, 215, 205, 0.45);
+    }
+    table.hl-hm-table:hover td.hl-hm-td {
+        opacity: 0.40;
+    }
+    table.hl-hm-table td.hl-hm-td:hover {
+        opacity: 1 !important;
+        background-color: #B22830 !important;
+        color: #FFFFFF !important;
+        box-shadow: inset 0 0 0 2.5px #E5A93B, 0 6px 14px -3px rgba(178, 40, 48, 0.42) !important;
+        z-index: 20;
+    }
+    table.hl-hm-table td.hl-hm-td:hover::after {
+        content: attr(data-tip);
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 7px);
+        transform: translateX(-50%);
+        background: #FFFFFF;
+        color: #2B1E18;
+        border: 1.5px solid #C9A25B;
+        border-radius: 9px;
+        padding: 0.36rem 0.62rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        white-space: nowrap;
+        box-shadow: 0 8px 20px rgba(83, 56, 44, 0.18);
+        pointer-events: none;
+        z-index: 30;
+    }
+
     /* Công tắc st.toggle kiểu iPhone iOS màu Đỏ Highlands khi BẬT */
     [data-testid="stSidebar"] [data-testid="stCheckbox"] label > div:first-of-type,
     [data-testid="stSidebar"] label[data-baseweb="checkbox"] > div:first-child {
@@ -2303,22 +2375,52 @@ def main() -> None:
                     pill_tone="amber",
                 )
                 hm_cols = [ASPECT_SHORT_VI[a] for a in ASPECTS]
+                hm_labels = [vi_aspect(c) for c in hm_cols]
                 z_mat = df_hm[hm_cols].values
-                y_lbls = [f"{idx} ({fmt_int(df_hm.loc[idx, 'n'])} đánh giá)" for idx in df_hm.index]
-                fig_hm = go.Figure(data=go.Heatmap(
-                    z=z_mat,
-                    x=[vi_aspect(c) for c in hm_cols],
-                    y=y_lbls,
-                    colorscale=[[0.0, "#FFF9F5"], [0.25, "#FCD5CE"], [0.6, "#D96666"], [1.0, WARM_PALETTE["red"]]],
-                    text=np.vectorize(lambda v: f"{fmt_num(v, 2)}%")(z_mat),
-                    texttemplate="%{text}",
-                    textfont=dict(size=12),
-                    colorbar=dict(title="% Phàn nàn"),
-                    hovertemplate="Loại hình: %{y}<br>Khía cạnh: %{x}<br>Tỷ lệ phàn nàn: <b>%{z:.2f}%</b><extra></extra>",
-                ))
-                fig_hm.update_layout(yaxis=dict(autorange="reversed"))
-                base_plotly_layout(fig_hm, height=310)
-                st.plotly_chart(fig_hm, width="stretch", theme=None)
+                z_max = max(float(np.nanmax(z_mat)), 1.0)
+
+                def _hm_bg_fg(val: float) -> Tuple[str, str]:
+                    ratio = min(max(val / z_max, 0.0), 1.0)
+                    stops = [
+                        (0.00, (255, 249, 245)),
+                        (0.25, (252, 213, 206)),
+                        (0.60, (217, 102, 102)),
+                        (1.00, (178, 40, 48)),
+                    ]
+                    r, g, b = stops[-1][1]
+                    for (p0, c0), (p1, c1) in zip(stops[:-1], stops[1:]):
+                        if p0 <= ratio <= p1:
+                            t = (ratio - p0) / (p1 - p0) if p1 > p0 else 0.0
+                            r = int(round(c0[0] + t * (c1[0] - c0[0])))
+                            g = int(round(c0[1] + t * (c1[1] - c0[1])))
+                            b = int(round(c0[2] + t * (c1[2] - c0[2])))
+                            break
+                    fg = "#FFFFFF" if ratio >= 0.55 else "#2B1E18"
+                    return f"rgb({r},{g},{b})", fg
+
+                th_html = '<th class="hl-hm-row"></th>' + "".join(
+                    f'<th class="hl-hm-col">{lbl}</th>' for lbl in hm_labels
+                )
+                rows_html = []
+                for r_idx, idx in enumerate(df_hm.index):
+                    row_lbl = f"{idx} ({fmt_int(df_hm.loc[idx, 'n'])} đánh giá)"
+                    tds = []
+                    for c_idx, lbl in enumerate(hm_labels):
+                        val = float(z_mat[r_idx, c_idx])
+                        bg, fg = _hm_bg_fg(val)
+                        val_s = f"{fmt_num(val, 2)}%"
+                        tip = f"{idx} · {lbl}: {val_s}"
+                        tds.append(
+                            f'<td class="hl-hm-td" style="background:{bg};color:{fg};" data-tip="{tip}">{val_s}</td>'
+                        )
+                    rows_html.append(f'<tr><th class="hl-hm-row">{row_lbl}</th>{"".join(tds)}</tr>')
+
+                st.markdown(
+                    f'<div class="hl-hm-wrap"><table class="hl-hm-table">'
+                    f'<thead><tr>{th_html}</tr></thead>'
+                    f'<tbody>{"".join(rows_html)}</tbody></table></div>',
+                    unsafe_allow_html=True,
+                )
 
         # Hàng 3: Q5 Chỉ số Giá vs Đối thủ + Tách "Giá đắt" vs "Không đáng tiền"
         c_q5a, c_q5b = st.columns([1.2, 1.0])
