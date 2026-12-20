@@ -1696,7 +1696,7 @@ def _polish_hyp_display(text: str) -> str:
 def build_minto_3_cards(kpis: Dict[str, Any], df_pareto: pd.DataFrame, full_default: bool, scope_label: str) -> List[tuple]:
     """Sinh 3 thẻ con Minto (Kết luận trước) cập nhật linh hoạt theo phạm vi đang lọc."""
     gap_s = fmt_num(kpis["gap_vs_comp"], 3, signed=True) + "★" if kpis["gap_vs_comp"] is not None else "N/A"
-    top_asp = df_pareto.iloc[0]["Tên ngắn"] if len(df_pareto) > 0 else "Giá & Giá trị"
+    top_asp = vi_aspect(df_pareto.iloc[0]["Tên ngắn"]) if len(df_pareto) > 0 else "Giá & Giá trị"
     top_asp_cnt = fmt_int(df_pareto.iloc[0]["Lượt chê"]) if len(df_pareto) > 0 else "0"
 
     if full_default:
@@ -2697,14 +2697,14 @@ def main() -> None:
                         name="Tăng % phàn nàn Thái độ nhân viên (điểm %, phải)",
                         marker_color=WARM_PALETTE["gold"],
                         opacity=0.85,
-                        text=h3_lags["nv_neg_pp_beta_turnover"].map(lambda v: f"{fmt_num(v, 1, signed=True)}đ%"),
+                        text=h3_lags["nv_neg_pp_beta_turnover"].map(lambda v: f"{fmt_num(v, 1, signed=True)} điểm %"),
                         textposition="outside",
                         cliponaxis=False,
                     ), secondary_y=True)
                     fig_h3.add_trace(go.Scatter(
                         x=[f"Trễ {l}T" for l in h3_lags["lag"]],
                         y=h3_lags["stars_beta_turnover"],
-                        name="Tác động lên Điểm sao (β, trái)",
+                        name="Tác động lên Điểm sao (trái)",
                         mode="lines+markers+text",
                         line=dict(color=WARM_PALETTE["red"], width=3.0),
                         text=h3_lags["stars_beta_turnover"].map(lambda v: f"{fmt_num(v, 3, signed=True)}★"),
@@ -2838,7 +2838,7 @@ def main() -> None:
         top3 = sc_prio.head(3)
         cols_t3 = st.columns(min(3, len(top3)))
         for idx, (_, r) in enumerate(top3.iterrows()):
-            pain_pairs = sorted([(ASPECT_SHORT_VI[a], float(r[f"neg_{a}_ns"])) for a in ASPECTS], key=lambda x: -x[1])[:2]
+            pain_pairs = sorted([(vi_aspect(ASPECT_SHORT_VI[a]), float(r[f"neg_{a}_ns"])) for a in ASPECTS], key=lambda x: -x[1])[:2]
             pain_txt = f"Trọng tâm phàn nàn: {pain_pairs[0][0]} ({fmt_num(pain_pairs[0][1], 1)}%) · {pain_pairs[1][0]} ({fmt_num(pain_pairs[1][1], 1)}%)"
             d_h2 = f"Giảm {fmt_num(r['delta_h2_h1'], 3, signed=True)}★" if pd.notna(r["delta_h2_h1"]) else "Cửa hàng mới mở"
             pill_cls = "red" if idx < 2 else "amber"
@@ -2889,7 +2889,7 @@ def main() -> None:
                     df_w = sc_dyn.sort_values("cx_score_100", ascending=True).head(15).copy()
 
                 def _top2_str(row) -> str:
-                    ps = sorted([(ASPECT_SHORT_VI[a], float(row[f"neg_{a}_ns"])) for a in ASPECTS], key=lambda x: -x[1])[:2]
+                    ps = sorted([(vi_aspect(ASPECT_SHORT_VI[a]), float(row[f"neg_{a}_ns"])) for a in ASPECTS], key=lambda x: -x[1])[:2]
                     return f"{ps[0][0]} ({fmt_num(ps[0][1], 1)}%), {ps[1][0]} ({fmt_num(ps[1][1], 1)}%)"
 
                 df_w["Top 2 phàn nàn"] = df_w.apply(_top2_str, axis=1)
@@ -3043,7 +3043,7 @@ def main() -> None:
                     base_plotly_layout(fig_ac, height=360)
                     st.plotly_chart(fig_ac, width="stretch", theme=None, config=PLOTLY_CONFIG)
                 else:
-                    cats_r = df_ac["Khía cạnh"].tolist() + [df_ac["Khía cạnh"].iloc[0]]
+                    cats_r = df_ac["Khía cạnh"].map(vi_aspect).tolist() + [vi_aspect(df_ac["Khía cạnh"].iloc[0])]
                     st_r = df_ac["Cửa hàng (%)"].tolist() + [df_ac["Cửa hàng (%)"].iloc[0]]
                     ch_r = df_ac["TB Chuỗi (%)"].tolist() + [df_ac["TB Chuỗi (%)"].iloc[0]]
                     fig_rad = go.Figure()
@@ -3114,7 +3114,7 @@ def main() -> None:
                 neg_df = neg_df[neg_df["text_clean"].str.contains(kw_search.strip(), case=False, na=False)]
 
             def _list_neg_aspects(r) -> str:
-                hits = [ASPECT_SHORT_VI[a] for a in ASPECTS if r[a] == -1]
+                hits = [vi_aspect(ASPECT_SHORT_VI[a]) for a in ASPECTS if r[a] == -1]
                 return ", ".join(hits) if hits else "(Phàn nàn chung)"
 
             if len(neg_df) > 0:
